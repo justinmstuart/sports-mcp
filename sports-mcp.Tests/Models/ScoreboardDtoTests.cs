@@ -98,6 +98,33 @@ public class ScoreboardDtoTests
         Assert.Equal("in", result.Type.State);
     }
 
+    [Fact]
+    public void GameStatusDtoFromJsonElement_HandlesMissingClockAndPeriod()
+    {
+        var json = """
+            {
+              "displayClock": "",
+              "type": {
+                "id": "1",
+                "name": "STATUS_SCHEDULED",
+                "state": "pre",
+                "completed": false,
+                "description": "Scheduled",
+                "detail": "Sat, December 20th at 3:00 PM EST",
+                "shortDetail": "3:00 PM EST"
+              }
+            }
+            """;
+
+        var result = GameStatusDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal(0.0, result.Clock);
+        Assert.Equal(string.Empty, result.DisplayClock);
+        Assert.Equal(0, result.Period);
+        Assert.Equal("pre", result.Type.State);
+        Assert.Equal("3:00 PM EST", result.Type.ShortDetail);
+    }
+
     // ── VenueDtoExtensions ──────────────────────────────────────────────────
 
     [Fact]
@@ -249,6 +276,32 @@ public class ScoreboardDtoTests
         Assert.False(result.Winner);
     }
 
+    [Fact]
+    public void TeamCompetitorDtoFromJsonElement_HandlesMissingOptionalFields()
+    {
+        var json = """
+            {
+              "id": "1234",
+              "homeAway": "home",
+              "team": {
+                "id": "1234",
+                "displayName": "Example United",
+                "abbreviation": "EXU"
+              }
+            }
+            """;
+
+        var result = TeamCompetitorDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal("1234", result.Id);
+        Assert.Equal("home", result.HomeAway);
+        Assert.Equal(string.Empty, result.Score);
+        Assert.Equal("Example United", result.Team.DisplayName);
+        Assert.Equal(string.Empty, result.Team.Logo);
+        Assert.Equal(string.Empty, result.Team.Color);
+        Assert.Empty(result.Records);
+    }
+
     // ── GameEventDtoExtensions ──────────────────────────────────────────────
 
     [Fact]
@@ -377,6 +430,97 @@ public class ScoreboardDtoTests
         Assert.Null(result.Venue);
     }
 
+    [Fact]
+    public void GameEventDtoFromJsonElement_HandlesSoccerCompetitionWithoutPeriod()
+    {
+        var json = """
+            {
+              "id": "401810505",
+              "name": "Arsenal at Chelsea",
+              "shortName": "ARS @ CHE",
+              "date": "2026-12-19T15:00:00Z",
+              "season": { "year": 2026, "type": 1, "slug": "eng.1" },
+              "competitions": [
+                {
+                  "status": {
+                    "clock": 0.0,
+                    "displayClock": "",
+                    "type": {
+                      "id": "1",
+                      "name": "STATUS_SCHEDULED",
+                      "state": "pre",
+                      "completed": false,
+                      "description": "Scheduled",
+                      "detail": "Sat, December 19th at 3:00 PM EST",
+                      "shortDetail": "3:00 PM EST"
+                    }
+                  },
+                  "venue": { "id": "123", "fullName": "Stamford Bridge" },
+                  "competitors": [
+                    {
+                      "id": "359",
+                      "homeAway": "home",
+                      "winner": false,
+                      "score": "0",
+                      "team": {
+                        "id": "359",
+                        "displayName": "Chelsea",
+                        "abbreviation": "CHE",
+                        "logo": "https://logo.url/che.png"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal("401810505", result.Id);
+        Assert.Equal(0, result.Status.Period);
+        Assert.Equal("pre", result.Status.Type.State);
+        Assert.Single(result.Competitors);
+        Assert.Equal(string.Empty, result.Competitors[0].Team.Color);
+        Assert.Equal("Stamford Bridge", result.Venue!.FullName);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_HandlesNonTeamSportsShape()
+    {
+        var json = """
+            {
+              "id": "401234567",
+              "name": "PGA Championship",
+              "shortName": "PGA Championship",
+              "date": "2026-12-19T15:00:00Z",
+              "season": { "year": 2026, "type": 1 },
+              "competitions": [
+                {
+                  "status": {
+                    "type": {
+                      "id": "1",
+                      "name": "STATUS_SCHEDULED",
+                      "state": "pre",
+                      "completed": false
+                    }
+                  }
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal("401234567", result.Id);
+        Assert.Equal(string.Empty, result.Season.Slug);
+        Assert.Empty(result.Competitors);
+        Assert.Null(result.Venue);
+        Assert.Equal(0.0, result.Status.Clock);
+        Assert.Equal(0, result.Status.Period);
+        Assert.Equal("pre", result.Status.Type.State);
+    }
+
     // ── ScoreboardResponseDtoExtensions ────────────────────────────────────
 
     [Fact]
@@ -451,6 +595,22 @@ public class ScoreboardDtoTests
     public void ScoreboardResponseDtoFromJsonElement_HandlesNoLeaguesOrEvents()
     {
         var json = "{}";
+
+        var result = ScoreboardResponseDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Null(result.League);
+        Assert.Empty(result.Events);
+    }
+
+    [Fact]
+    public void ScoreboardResponseDtoFromJsonElement_HandlesNonArrayLeaguesAndEvents()
+    {
+        var json = """
+            {
+              "leagues": { "id": "46", "abbreviation": "NBA" },
+              "events": "unavailable"
+            }
+            """;
 
         var result = ScoreboardResponseDtoExtensions.FromJsonElement(ParseJson(json));
 

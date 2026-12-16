@@ -91,6 +91,60 @@ public class SportsScoreboardToolTests
         }
         """;
 
+    private static readonly string SoccerScoreboardJson = """
+        {
+          "leagues": [
+            {
+              "id": "470",
+              "name": "English Premier League",
+              "abbreviation": "ENG.1",
+              "slug": "eng.1"
+            }
+          ],
+          "events": [
+            {
+              "id": "401810505",
+              "name": "Arsenal at Chelsea",
+              "shortName": "ARS @ CHE",
+              "date": "2026-12-19T15:00:00Z",
+              "season": { "year": 2026, "type": 1, "slug": "eng.1" },
+              "competitions": [
+                {
+                  "status": {
+                    "clock": 0.0,
+                    "displayClock": "",
+                    "type": {
+                      "id": "1",
+                      "name": "STATUS_SCHEDULED",
+                      "state": "pre",
+                      "completed": false,
+                      "description": "Scheduled",
+                      "detail": "Sat, December 19th at 3:00 PM EST",
+                      "shortDetail": "3:00 PM EST"
+                    }
+                  },
+                  "venue": { "id": "123", "fullName": "Stamford Bridge" },
+                  "competitors": [
+                    {
+                      "id": "359",
+                      "homeAway": "home",
+                      "winner": false,
+                      "score": "0",
+                      "team": {
+                        "id": "359",
+                        "displayName": "Chelsea",
+                        "abbreviation": "CHE",
+                        "logo": "https://logo.url/che.png"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+        """;
+
     private static HttpClient CreateHttpClient(string responseBody, HttpStatusCode statusCode = HttpStatusCode.OK, string? baseUrl = null)
     {
         var handler = new MockHttpMessageHandler(responseBody, statusCode);
@@ -114,6 +168,21 @@ public class SportsScoreboardToolTests
         using var json = JsonDocument.Parse(result);
         Assert.Equal("NBA", json.RootElement.GetProperty("League").GetProperty("Abbreviation").GetString());
         Assert.Equal(1, json.RootElement.GetProperty("Events").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task GetScoreboard_SoccerResponseWithoutPeriod_ReturnsSerializedScoreboard()
+    {
+        using var client = CreateHttpClient(SoccerScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Soccer, Leagues.EPL);
+
+        using var json = JsonDocument.Parse(result);
+        Assert.False(json.RootElement.TryGetProperty("error", out _));
+        Assert.Equal("ENG.1", json.RootElement.GetProperty("League").GetProperty("Abbreviation").GetString());
+        Assert.Equal(1, json.RootElement.GetProperty("Events").GetArrayLength());
+        Assert.Equal(0, json.RootElement.GetProperty("Events")[0].GetProperty("Status").GetProperty("Period").GetInt32());
     }
 
     [Fact]
