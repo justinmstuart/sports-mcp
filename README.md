@@ -23,7 +23,7 @@ This is an unofficial tool built for educational and personal use.
 
 ## Prerequisites
 
-- .NET 8.0 SDK or later
+- .NET 11 SDK or later
 - MCP-compatible client (e.g., Claude Desktop, Cline, etc.)
 
 ## Installation
@@ -287,7 +287,7 @@ This error can occur if the API response structure changes or contains unexpecte
 ### Server Not Appearing in MCP Client
 
 1. Verify the path in your MCP client configuration is correct
-2. Ensure .NET 8.0 SDK is installed and in your PATH
+2. Ensure .NET 11 SDK is installed and in your PATH
 3. Check that `appsettings.json` exists and is properly configured
 4. Restart your MCP client after configuration changes
 5. Check client logs for startup errors
