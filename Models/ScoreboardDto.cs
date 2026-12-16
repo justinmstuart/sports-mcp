@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace sports_mcp.Models;
@@ -14,19 +15,15 @@ public static class ScoreboardResponseDtoExtensions
     {
         var dto = new ScoreboardResponseDto();
 
-        // Extract league
-        if (root.TryGetProperty("leagues", out var leagues) && leagues.GetArrayLength() > 0)
+        var league = JsonElementReadHelpers.GetFirstArrayItem(root, "leagues");
+        if (league is not null)
         {
-            dto.League = LeagueDtoExtensions.FromJsonElement(leagues[0]);
+            dto.League = LeagueDtoExtensions.FromJsonElement(league.Value);
         }
 
-        // Extract events
-        if (root.TryGetProperty("events", out var events))
+        foreach (var eventElement in JsonElementReadHelpers.EnumerateArray(root, "events"))
         {
-            foreach (var eventElement in events.EnumerateArray())
-            {
-                dto.Events.Add(GameEventDtoExtensions.FromJsonElement(eventElement));
-            }
+            dto.Events.Add(GameEventDtoExtensions.FromJsonElement(eventElement));
         }
 
         return dto;
@@ -47,10 +44,10 @@ public static class LeagueDtoExtensions
     {
         return new LeagueDto
         {
-            Id = league.GetProperty("id").GetString() ?? string.Empty,
-            Name = league.GetProperty("name").GetString() ?? string.Empty,
-            Abbreviation = league.GetProperty("abbreviation").GetString() ?? string.Empty,
-            Slug = league.GetProperty("slug").GetString() ?? string.Empty
+            Id = JsonElementReadHelpers.GetString(league, "id"),
+            Name = JsonElementReadHelpers.GetString(league, "name"),
+            Abbreviation = JsonElementReadHelpers.GetString(league, "abbreviation"),
+            Slug = JsonElementReadHelpers.GetString(league, "slug")
         };
     }
 }
@@ -74,53 +71,47 @@ public static class GameEventDtoExtensions
     {
         var gameEvent = new GameEventDto
         {
-            Id = eventElement.GetProperty("id").GetString() ?? string.Empty,
-            Name = eventElement.GetProperty("name").GetString() ?? string.Empty,
-            ShortName = eventElement.GetProperty("shortName").GetString() ?? string.Empty,
-            Date = eventElement.GetProperty("date").GetDateTime()
+            Id = JsonElementReadHelpers.GetString(eventElement, "id"),
+            Name = JsonElementReadHelpers.GetString(eventElement, "name"),
+            ShortName = JsonElementReadHelpers.GetString(eventElement, "shortName"),
+            Date = JsonElementReadHelpers.GetDateTime(eventElement, "date")
         };
 
-        // Season
-        if (eventElement.TryGetProperty("season", out var season))
+        var season = JsonElementReadHelpers.GetObject(eventElement, "season");
+        if (season is not null)
         {
             gameEvent.Season = new SeasonDto
             {
-                Year = season.GetProperty("year").GetInt32(),
-                Type = season.GetProperty("type").GetInt32(),
-                Slug = season.GetProperty("slug").GetString() ?? string.Empty
+                Year = JsonElementReadHelpers.GetInt32(season.Value, "year"),
+                Type = JsonElementReadHelpers.GetInt32(season.Value, "type"),
+                Slug = JsonElementReadHelpers.GetString(season.Value, "slug")
             };
         }
 
-        // Week
-        if (eventElement.TryGetProperty("week", out var week))
+        var week = JsonElementReadHelpers.GetObject(eventElement, "week");
+        if (week is not null)
         {
-            gameEvent.Week = new WeekDto { Number = week.GetProperty("number").GetInt32() };
+            gameEvent.Week = new WeekDto { Number = JsonElementReadHelpers.GetInt32(week.Value, "number") };
         }
 
-        // Extract from first competition
-        if (eventElement.TryGetProperty("competitions", out var competitions) && competitions.GetArrayLength() > 0)
+        var competition = JsonElementReadHelpers.GetFirstArrayItem(eventElement, "competitions");
+        if (competition is not null)
         {
-            var competition = competitions[0];
-
-            // Status
-            if (competition.TryGetProperty("status", out var status))
+            var status = JsonElementReadHelpers.GetObject(competition.Value, "status");
+            if (status is not null)
             {
-                gameEvent.Status = GameStatusDtoExtensions.FromJsonElement(status);
+                gameEvent.Status = GameStatusDtoExtensions.FromJsonElement(status.Value);
             }
 
-            // Venue
-            if (competition.TryGetProperty("venue", out var venue))
+            var venue = JsonElementReadHelpers.GetObject(competition.Value, "venue");
+            if (venue is not null)
             {
-                gameEvent.Venue = VenueDtoExtensions.FromJsonElement(venue);
+                gameEvent.Venue = VenueDtoExtensions.FromJsonElement(venue.Value);
             }
 
-            // Competitors
-            if (competition.TryGetProperty("competitors", out var competitors))
+            foreach (var competitor in JsonElementReadHelpers.EnumerateArray(competition.Value, "competitors"))
             {
-                foreach (var competitor in competitors.EnumerateArray())
-                {
-                    gameEvent.Competitors.Add(TeamCompetitorDtoExtensions.FromJsonElement(competitor));
-                }
+                gameEvent.Competitors.Add(TeamCompetitorDtoExtensions.FromJsonElement(competitor));
             }
         }
 
@@ -156,35 +147,33 @@ public static class TeamCompetitorDtoExtensions
     {
         var competitorDto = new TeamCompetitorDto
         {
-            Id = competitor.GetProperty("id").GetString() ?? string.Empty,
-            HomeAway = competitor.GetProperty("homeAway").GetString() ?? string.Empty,
-            Winner = competitor.TryGetProperty("winner", out var winner) && winner.ValueKind == JsonValueKind.True,
-            Score = competitor.GetProperty("score").GetString() ?? string.Empty
+            Id = JsonElementReadHelpers.GetString(competitor, "id"),
+            HomeAway = JsonElementReadHelpers.GetString(competitor, "homeAway"),
+            Winner = JsonElementReadHelpers.GetBoolean(competitor, "winner"),
+            Score = JsonElementReadHelpers.GetScore(competitor)
         };
 
-        if (competitor.TryGetProperty("team", out var team))
+        var team = JsonElementReadHelpers.GetObject(competitor, "team");
+        if (team is not null)
         {
             competitorDto.Team = new TeamDto
             {
-                Id = team.GetProperty("id").GetString() ?? string.Empty,
-                DisplayName = team.GetProperty("displayName").GetString() ?? string.Empty,
-                Abbreviation = team.GetProperty("abbreviation").GetString() ?? string.Empty,
-                Logo = team.GetProperty("logo").GetString() ?? string.Empty,
-                Color = team.GetProperty("color").GetString() ?? string.Empty
+                Id = JsonElementReadHelpers.GetString(team.Value, "id"),
+                DisplayName = JsonElementReadHelpers.GetString(team.Value, "displayName"),
+                Abbreviation = JsonElementReadHelpers.GetString(team.Value, "abbreviation"),
+                Logo = JsonElementReadHelpers.GetString(team.Value, "logo"),
+                Color = JsonElementReadHelpers.GetString(team.Value, "color")
             };
         }
 
-        if (competitor.TryGetProperty("records", out var records))
+        foreach (var record in JsonElementReadHelpers.EnumerateArray(competitor, "records"))
         {
-            foreach (var record in records.EnumerateArray())
+            competitorDto.Records.Add(new RecordDto
             {
-                competitorDto.Records.Add(new RecordDto
-                {
-                    Name = record.GetProperty("name").GetString() ?? string.Empty,
-                    Type = record.GetProperty("type").GetString() ?? string.Empty,
-                    Summary = record.GetProperty("summary").GetString() ?? string.Empty
-                });
-            }
+                Name = JsonElementReadHelpers.GetString(record, "name"),
+                Type = JsonElementReadHelpers.GetString(record, "type"),
+                Summary = JsonElementReadHelpers.GetString(record, "summary")
+            });
         }
 
         return competitorDto;
@@ -221,22 +210,23 @@ public static class GameStatusDtoExtensions
     {
         var statusDto = new GameStatusDto
         {
-            Clock = status.GetProperty("clock").GetDouble(),
-            DisplayClock = status.GetProperty("displayClock").GetString() ?? string.Empty,
-            Period = status.GetProperty("period").GetInt32()
+            Clock = JsonElementReadHelpers.GetDouble(status, "clock"),
+            DisplayClock = JsonElementReadHelpers.GetString(status, "displayClock"),
+            Period = JsonElementReadHelpers.GetInt32(status, "period")
         };
 
-        if (status.TryGetProperty("type", out var statusType))
+        var statusType = JsonElementReadHelpers.GetObject(status, "type");
+        if (statusType is not null)
         {
             statusDto.Type = new StatusTypeDto
             {
-                Id = statusType.GetProperty("id").GetString() ?? string.Empty,
-                Name = statusType.GetProperty("name").GetString() ?? string.Empty,
-                State = statusType.GetProperty("state").GetString() ?? string.Empty,
-                Completed = statusType.GetProperty("completed").GetBoolean(),
-                Description = statusType.GetProperty("description").GetString() ?? string.Empty,
-                Detail = statusType.GetProperty("detail").GetString() ?? string.Empty,
-                ShortDetail = statusType.GetProperty("shortDetail").GetString() ?? string.Empty
+                Id = JsonElementReadHelpers.GetString(statusType.Value, "id"),
+                Name = JsonElementReadHelpers.GetString(statusType.Value, "name"),
+                State = JsonElementReadHelpers.GetString(statusType.Value, "state"),
+                Completed = JsonElementReadHelpers.GetBoolean(statusType.Value, "completed"),
+                Description = JsonElementReadHelpers.GetString(statusType.Value, "description"),
+                Detail = JsonElementReadHelpers.GetString(statusType.Value, "detail"),
+                ShortDetail = JsonElementReadHelpers.GetString(statusType.Value, "shortDetail")
             };
         }
 
@@ -268,21 +258,28 @@ public static class VenueDtoExtensions
     {
         var venueDto = new VenueDto
         {
-            Id = venue.GetProperty("id").GetString() ?? string.Empty,
-            FullName = venue.GetProperty("fullName").GetString() ?? string.Empty
+            Id = JsonElementReadHelpers.GetString(venue, "id"),
+            FullName = JsonElementReadHelpers.GetString(venue, "fullName")
         };
 
-        if (venue.TryGetProperty("address", out var address))
+        var address = JsonElementReadHelpers.GetObject(venue, "address");
+        if (address is not null)
         {
             venueDto.Address = new VenueAddressDto
             {
-                City = address.GetProperty("city").GetString() ?? string.Empty,
-                State = address.TryGetProperty("state", out var state) ? state.GetString() : null,
-                Country = address.TryGetProperty("country", out var country) ? country.GetString() : null
+                City = JsonElementReadHelpers.GetString(address.Value, "city"),
+                State = OptionalString(address.Value, "state"),
+                Country = OptionalString(address.Value, "country")
             };
         }
 
         return venueDto;
+    }
+
+    private static string? OptionalString(JsonElement element, string propertyName)
+    {
+        var value = JsonElementReadHelpers.GetString(element, propertyName);
+        return value.Length == 0 ? null : value;
     }
 }
 
@@ -291,4 +288,140 @@ public class VenueAddressDto
     public string City { get; set; } = string.Empty;
     public string? State { get; set; }
     public string? Country { get; set; }
+}
+
+internal static class JsonElementReadHelpers
+{
+    public static string GetString(JsonElement element, string propertyName)
+    {
+        if (!TryGetProperty(element, propertyName, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            return string.Empty;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString() ?? string.Empty,
+            JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
+            _ => string.Empty
+        };
+    }
+
+    public static int GetInt32(JsonElement element, string propertyName)
+    {
+        if (!TryGetProperty(element, propertyName, out var value))
+        {
+            return 0;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.Number when value.TryGetInt32(out var number) => number,
+            JsonValueKind.String when int.TryParse(value.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) => parsed,
+            _ => 0
+        };
+    }
+
+    public static double GetDouble(JsonElement element, string propertyName)
+    {
+        if (!TryGetProperty(element, propertyName, out var value))
+        {
+            return 0.0;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.Number when value.TryGetDouble(out var number) => number,
+            JsonValueKind.String when double.TryParse(value.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) => parsed,
+            _ => 0.0
+        };
+    }
+
+    public static bool GetBoolean(JsonElement element, string propertyName)
+    {
+        if (!TryGetProperty(element, propertyName, out var value))
+        {
+            return false;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.String when bool.TryParse(value.GetString(), out var parsed) => parsed,
+            JsonValueKind.Number when value.TryGetInt32(out var number) => number != 0,
+            _ => false
+        };
+    }
+
+    public static DateTime GetDateTime(JsonElement element, string propertyName)
+    {
+        if (!TryGetProperty(element, propertyName, out var value) ||
+            value.ValueKind != JsonValueKind.String ||
+            !value.TryGetDateTime(out var parsed))
+        {
+            return default;
+        }
+
+        return parsed;
+    }
+
+    public static string GetScore(JsonElement element)
+    {
+        if (!TryGetProperty(element, "score", out var score) || score.ValueKind == JsonValueKind.Null)
+        {
+            return string.Empty;
+        }
+
+        if (score.ValueKind is JsonValueKind.String or JsonValueKind.Number)
+        {
+            return GetString(element, "score");
+        }
+
+        var displayValue = GetString(score, "displayValue");
+        return displayValue.Length > 0 ? displayValue : GetString(score, "value");
+    }
+
+    public static JsonElement? GetObject(JsonElement element, string propertyName)
+    {
+        return TryGetProperty(element, propertyName, out var value) && value.ValueKind == JsonValueKind.Object
+            ? value
+            : null;
+    }
+
+    public static JsonElement? GetFirstArrayItem(JsonElement element, string propertyName)
+    {
+        if (!TryGetProperty(element, propertyName, out var value) ||
+            value.ValueKind != JsonValueKind.Array ||
+            value.GetArrayLength() == 0)
+        {
+            return null;
+        }
+
+        return value[0];
+    }
+
+    public static IEnumerable<JsonElement> EnumerateArray(JsonElement element, string propertyName)
+    {
+        if (!TryGetProperty(element, propertyName, out var value) || value.ValueKind != JsonValueKind.Array)
+        {
+            yield break;
+        }
+
+        foreach (var item in value.EnumerateArray())
+        {
+            yield return item;
+        }
+    }
+
+    private static bool TryGetProperty(JsonElement element, string propertyName, out JsonElement value)
+    {
+        if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty(propertyName, out value))
+        {
+            return true;
+        }
+
+        value = default;
+        return false;
+    }
 }
