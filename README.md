@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/justinmstuart/sports-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/justinmstuart/sports-mcp/actions/workflows/ci.yml)
 
+> **Ask your AI for last night's scores.**
+
 A Model Context Protocol (MCP) server that provides real-time sports scores, schedules, and game information from ESPN's sports API. This server enables AI assistants to answer questions about game results, schedules, team performance, and sports outcomes across professional and college leagues.
 
 ## Features
@@ -22,6 +24,12 @@ A Model Context Protocol (MCP) server that provides real-time sports scores, sch
 - Use this project at your own risk for non-commercial purposes
 
 This is an unofficial tool built for educational and personal use.
+
+## Demo
+
+![Terminal demo asking "What were the NBA scores last night?" and showing trimmed real `get_scoreboard` output](docs/demo.png)
+
+*Terminal demo using real `get_scoreboard` output from the MCP server, trimmed for readability.*
 
 ## Prerequisites
 
@@ -117,6 +125,68 @@ Once configured, you can ask your AI assistant natural language questions about 
 - "Who won the Lakers game last night?"
 - "What's the schedule for Premier League this weekend?"
 - "Give me the scores for all NBA games on January 25, 2026"
+
+### Example prompts and output
+
+**Prompt:** "What were the NBA scores last night?"
+
+Trimmed `get_scoreboard` result:
+
+```json
+{
+  "League": { "Abbreviation": "NBA" },
+  "Events": [
+    {
+      "ShortName": "SA @ CLE",
+      "Status": { "Type": { "State": "post", "Detail": "Final" } },
+      "Competitors": [
+        { "Team": { "Abbreviation": "CLE" }, "Score": "113", "Winner": false },
+        { "Team": { "Abbreviation": "SA" }, "Score": "117", "Winner": true }
+      ]
+    },
+    {
+      "ShortName": "DEN @ POR",
+      "Status": { "Type": { "State": "post", "Detail": "Final" } },
+      "Competitors": [
+        { "Team": { "Abbreviation": "POR" }, "Score": "111", "Winner": false },
+        { "Team": { "Abbreviation": "DEN" }, "Score": "120", "Winner": true }
+      ]
+    }
+  ]
+}
+```
+
+**Prompt:** "Who won the Jaguars game on December 14?"
+
+```json
+{
+  "League": { "Abbreviation": "NFL" },
+  "Events": [
+    {
+      "ShortName": "PIT @ JAX",
+      "Status": { "Type": { "State": "post", "Detail": "Final" } },
+      "Competitors": [
+        { "Team": { "Abbreviation": "JAX" }, "Score": "27", "Winner": true },
+        { "Team": { "Abbreviation": "PIT" }, "Score": "9", "Winner": false }
+      ]
+    }
+  ]
+}
+```
+
+**Prompt:** "What's on the Premier League schedule?"
+
+```json
+{
+  "League": { "Abbreviation": "Premier League" },
+  "Events": [
+    {
+      "ShortName": "NEW @ BRE",
+      "Status": { "Type": { "State": "pre", "Detail": "Sat, December 19th at 7:30 AM EST" } }
+    }
+  ]
+}
+```
 
 ## Available Tools
 
