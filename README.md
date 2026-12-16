@@ -33,12 +33,46 @@ This is an unofficial tool built for educational and personal use.
 
 ## Prerequisites
 
-- .NET 11 SDK or later
 - MCP-compatible client (e.g., Claude Desktop, Cline, etc.)
+- **For prebuilt downloads:** no .NET runtime required (releases are published as self-contained builds)
+- **For building from source:** [.NET 11 SDK](https://dotnet.microsoft.com/download) or later
 
 ## Installation
 
-### 1. Clone and Build
+### Option A: Download a prebuilt build (recommended)
+
+1. Download the latest build for your platform from the [GitHub Releases](https://github.com/justinmstuart/sports-mcp/releases) page (or from a manual run of the **Build Release** workflow in GitHub Actions).
+   - Windows (x64): `sports-mcp-win-x64.zip`
+   - Windows (ARM64): `sports-mcp-win-arm64.zip`
+   - Linux (x64): `sports-mcp-linux-x64.zip`
+   - Linux (ARM64): `sports-mcp-linux-arm64.zip`
+   - macOS (Apple Silicon): `sports-mcp-osx-arm64.zip`
+   - macOS (Intel): `sports-mcp-osx-x64.zip`
+2. Extract the archive to a folder you want to keep the server in (for example `C:\Tools\sports-mcp\` or `~/tools/sports-mcp/`).
+3. Confirm the extracted folder contains the `sports-mcp` executable and `appsettings.json`.
+4. (Optional) Edit `appsettings.json` if you need to change the ESPN API base URL. The default is:
+
+```json
+{
+  "SportsApi": {
+    "BaseUrl": "https://site.api.espn.com/apis/site/v2/"
+  }
+}
+```
+
+The nested setting is `SportsApi:BaseUrl`; the equivalent environment variable is `SportsApi__BaseUrl`. Keep the trailing `/` on the base URL so relative API paths resolve correctly.
+
+5. Configure your MCP client to run the downloaded executable (see [Configure your MCP client](#configure-your-mcp-client)).
+
+On macOS/Linux, you may need to make the binary executable after extracting:
+
+```bash
+chmod +x ./sports-mcp
+```
+
+### Option B: Build from source
+
+#### 1. Clone and Build
 
 ```bash
 git clone https://github.com/justinmstuart/sports-mcp.git
@@ -46,7 +80,7 @@ cd sports-mcp
 dotnet build
 ```
 
-### 2. Configure Settings
+#### 2. Configure Settings
 
 Copy the example configuration. It already contains the ESPN scoreboard endpoint:
 
@@ -66,7 +100,7 @@ cp appsettings.example.json appsettings.json
 
 The nested setting is `SportsApi:BaseUrl`; the equivalent environment variable is `SportsApi__BaseUrl`. Keep the trailing `/` on the base URL so relative API paths resolve correctly.
 
-### 3. Configure Your MCP Client
+#### 3. Configure Your MCP Client
 
 Add the server to your MCP client configuration. For Claude Desktop, edit `claude_desktop_config.json` in the location for your OS:
 
@@ -76,7 +110,41 @@ Add the server to your MCP client configuration. For Claude Desktop, edit `claud
 | macOS | `~/Library/Application Support/Claude/claude_desktop_config.json` |
 | Linux | `~/.config/Claude/claude_desktop_config.json` |
 
-You can also open it from Claude Desktop via **Settings → Developer → Edit Config**.
+You can also open it from Claude Desktop via **Settings > Developer > Edit Config**.
+
+### Configure your MCP client
+
+Use an absolute path to the executable or project. With an absolute path, the client can start the server regardless of its own working directory.
+
+#### Using a downloaded/prebuilt executable (recommended)
+
+**Windows** example:
+
+```json
+{
+  "mcpServers": {
+    "sports": {
+      "command": "C:\\Tools\\sports-mcp\\sports-mcp.exe",
+      "args": []
+    }
+  }
+}
+```
+
+**macOS / Linux** example:
+
+```json
+{
+  "mcpServers": {
+    "sports": {
+      "command": "/home/you/tools/sports-mcp/sports-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+#### Using `dotnet run` (source checkout)
 
 **Windows** example:
 
@@ -112,10 +180,7 @@ You can also open it from Claude Desktop via **Settings → Developer → Edit C
 }
 ```
 
-Use an absolute path for `--project`. With an absolute path, the client can start the server regardless of its own working directory. If you use a relative path, the path is resolved from the client's working directory, which is why the absolute form is recommended.
-
 Restart your MCP client after updating the configuration.
-
 ## Usage
 
 Once configured, you can ask your AI assistant natural language questions about sports:
