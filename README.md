@@ -33,35 +33,44 @@ This is an unofficial tool built for educational and personal use.
 ### 1. Clone and Build
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/justinmstuart/sports-mcp.git
 cd sports-mcp
 dotnet build
 ```
 
 ### 2. Configure Settings
 
-Copy the example configuration and update with the ESPN API endpoint:
+Copy the example configuration. It already contains the ESPN scoreboard endpoint:
 
 ```bash
 cp appsettings.example.json appsettings.json
 ```
 
-Edit `appsettings.json`:
+`appsettings.json` should match this exactly:
 
 ```json
 {
   "SportsApi": {
-    "BaseUrl": "http://site.api.espn.com/apis/site/v2"
+    "BaseUrl": "https://site.api.espn.com/apis/site/v2/"
   }
 }
 ```
 
+The nested setting is `SportsApi:BaseUrl`; the equivalent environment variable is `SportsApi__BaseUrl`. Keep the trailing `/` on the base URL so relative API paths resolve correctly.
+
 ### 3. Configure Your MCP Client
 
-Add the server to your MCP client configuration. For Claude Desktop, edit your `claude_desktop_config.json`:
+Add the server to your MCP client configuration. For Claude Desktop, edit `claude_desktop_config.json` in the location for your OS:
 
-**Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
-**macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+| OS | Config file |
+| --- | --- |
+| Windows | `%APPDATA%\Claude\claude_desktop_config.json` |
+| macOS | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| Linux | `~/.config/Claude/claude_desktop_config.json` |
+
+You can also open it from Claude Desktop via **Settings → Developer → Edit Config**.
+
+**Windows** example:
 
 ```json
 {
@@ -71,12 +80,31 @@ Add the server to your MCP client configuration. For Claude Desktop, edit your `
       "args": [
         "run",
         "--project",
-        "C:\\path\\to\\sports-mcp\\sports-mcp.csproj"
+        "C:\\Users\\you\\dev\\sports-mcp\\sports-mcp.csproj"
       ]
     }
   }
 }
 ```
+
+**macOS / Linux** example (use `/Users/you/...` on macOS and `/home/you/...` on Linux):
+
+```json
+{
+  "mcpServers": {
+    "sports": {
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "/home/you/dev/sports-mcp/sports-mcp.csproj"
+      ]
+    }
+  }
+}
+```
+
+Use an absolute path for `--project`. With an absolute path, the client can start the server regardless of its own working directory. If you use a relative path, the path is resolved from the client's working directory, which is why the absolute form is recommended.
 
 Restart your MCP client after updating the configuration.
 
@@ -164,7 +192,7 @@ Retrieves sports scores, schedules, and game information.
 ```json
 {
   "SportsApi": {
-    "BaseUrl": "http://site.api.espn.com/apis/site/v2"
+    "BaseUrl": "https://site.api.espn.com/apis/site/v2/"
   }
 }
 ```
@@ -176,19 +204,19 @@ You can override the configuration using environment variables:
 **Windows (PowerShell):**
 
 ```powershell
-$env:SportsApi__BaseUrl="http://site.api.espn.com/apis/site/v2"
+$env:SportsApi__BaseUrl="https://site.api.espn.com/apis/site/v2/"
 ```
 
 **Windows (Command Prompt):**
 
 ```cmd
-set SportsApi__BaseUrl=http://site.api.espn.com/apis/site/v2
+set SportsApi__BaseUrl=https://site.api.espn.com/apis/site/v2/
 ```
 
 **Linux/macOS:**
 
 ```bash
-export SportsApi__BaseUrl="http://site.api.espn.com/apis/site/v2"
+export SportsApi__BaseUrl="https://site.api.espn.com/apis/site/v2/"
 ```
 
 ## Development
@@ -337,7 +365,7 @@ This error can occur if the API response structure changes or contains unexpecte
 ### API Timeout or Connection Issues
 
 - Verify internet connectivity
-- Check if ESPN API endpoint is accessible: `http://site.api.espn.com/apis/site/v2`
+- Check if ESPN API endpoint is accessible: `https://site.api.espn.com/apis/site/v2/`
 - Ensure no firewall is blocking the connection
 
 ## Data Source
