@@ -29,7 +29,7 @@ This is an unofficial tool built for educational and personal use.
 
 ![Terminal demo asking "What were the NBA scores last night?" and showing trimmed real `get_scoreboard` output](docs/demo.png)
 
-*Terminal demo using real `get_scoreboard` output from the MCP server, formatted and trimmed for readability. The tool itself returns compact JSON.*
+*Terminal demo using real `get_scoreboard` output (default summary detail) from the MCP server, formatted and trimmed for readability. The tool itself returns compact JSON.*
 
 ## Prerequisites
 
@@ -238,25 +238,25 @@ Trimmed `get_scoreboard` result:
 
 ```json
 {
-  "League": { "Abbreviation": "NBA" },
   "Events": [
     {
-      "ShortName": "SA @ CLE",
+      "ShortName": "WSH @ BOS",
       "Status": { "Type": { "State": "post", "Detail": "Final" } },
       "Competitors": [
-        { "Team": { "Abbreviation": "CLE" }, "Score": "113", "Winner": false },
-        { "Team": { "Abbreviation": "SA" }, "Score": "117", "Winner": true }
+        { "HomeAway": "home", "Winner": true, "Team": { "DisplayName": "Boston Celtics", "Abbreviation": "BOS" }, "Score": "119" },
+        { "HomeAway": "away", "Team": { "DisplayName": "Washington Wizards", "Abbreviation": "WSH" }, "Score": "114" }
       ]
     },
     {
-      "ShortName": "DEN @ POR",
+      "ShortName": "LAC @ CHA",
       "Status": { "Type": { "State": "post", "Detail": "Final" } },
       "Competitors": [
-        { "Team": { "Abbreviation": "POR" }, "Score": "111", "Winner": false },
-        { "Team": { "Abbreviation": "DEN" }, "Score": "120", "Winner": true }
+        { "HomeAway": "home", "Winner": true, "Team": { "DisplayName": "Charlotte Hornets", "Abbreviation": "CHA" }, "Score": "109" },
+        { "HomeAway": "away", "Team": { "DisplayName": "LA Clippers", "Abbreviation": "LAC" }, "Score": "86" }
       ]
     }
-  ]
+  ],
+  "League": { "Name": "National Basketball Association", "Abbreviation": "NBA" }
 }
 ```
 
@@ -264,17 +264,17 @@ Trimmed `get_scoreboard` result:
 
 ```json
 {
-  "League": { "Abbreviation": "NFL" },
   "Events": [
     {
       "ShortName": "PIT @ JAX",
       "Status": { "Type": { "State": "post", "Detail": "Final" } },
       "Competitors": [
-        { "Team": { "Abbreviation": "JAX" }, "Score": "27", "Winner": true },
-        { "Team": { "Abbreviation": "PIT" }, "Score": "9", "Winner": false }
+        { "HomeAway": "home", "Winner": true, "Team": { "DisplayName": "Jacksonville Jaguars", "Abbreviation": "JAX" }, "Score": "27" },
+        { "HomeAway": "away", "Team": { "DisplayName": "Pittsburgh Steelers", "Abbreviation": "PIT" }, "Score": "9" }
       ]
     }
-  ]
+  ],
+  "League": { "Name": "National Football League", "Abbreviation": "NFL" }
 }
 ```
 
@@ -282,13 +282,13 @@ Trimmed `get_scoreboard` result:
 
 ```json
 {
-  "League": { "Abbreviation": "Premier League" },
   "Events": [
     {
       "ShortName": "NEW @ BRE",
       "Status": { "Type": { "State": "pre", "Detail": "Sat, December 19th at 7:30 AM EST" } }
     }
-  ]
+  ],
+  "League": { "Name": "English Premier League", "Abbreviation": "Premier League" }
 }
 ```
 
