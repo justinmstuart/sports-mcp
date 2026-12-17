@@ -52,6 +52,30 @@ public class HttpClientExtTests
         Assert.Equal("/sports/basketball/nba/scoreboard", capturedUri);
     }
 
+    [Fact]
+    public async Task ReadJsonDocumentAsync_CancelledToken_StopsWaiting()
+    {
+        var handler = new CancelAwareHttpMessageHandler();
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("http://test.espn.com/") };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => client.ReadJsonDocumentAsync("sports/basketball/nba/scoreboard", new CancellationToken(canceled: true)));
+
+        Assert.True(handler.ObservedCancelledToken);
+    }
+
+    private sealed class CancelAwareHttpMessageHandler : HttpMessageHandler
+    {
+        public bool ObservedCancelledToken { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            ObservedCancelledToken = cancellationToken.IsCancellationRequested;
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") };
+        }
+    }
+
     private sealed class MockHttpMessageHandler(string responseBody, HttpStatusCode statusCode) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

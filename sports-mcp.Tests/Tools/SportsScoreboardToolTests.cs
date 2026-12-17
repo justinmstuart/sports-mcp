@@ -182,16 +182,17 @@ public class SportsScoreboardToolTests
         Assert.False(json.RootElement.TryGetProperty("error", out _));
         Assert.Equal("ENG.1", json.RootElement.GetProperty("League").GetProperty("Abbreviation").GetString());
         Assert.Equal(1, json.RootElement.GetProperty("Events").GetArrayLength());
-        Assert.Equal(0, json.RootElement.GetProperty("Events")[0].GetProperty("Status").GetProperty("Period").GetInt32());
+        // ESPN omits the period for soccer, and zero is the default, so the field is left out.
+        Assert.False(json.RootElement.GetProperty("Events")[0].GetProperty("Status").TryGetProperty("Period", out _));
     }
 
     [Fact]
-    public async Task GetScoreboard_ValidResponse_ReturnsCorrectEventData()
+    public async Task GetScoreboard_FullDetail_ReturnsCorrectEventData()
     {
         using var client = CreateHttpClient(ValidNbaScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA, detail: ScoreboardDetail.Full);
 
         using var json = JsonDocument.Parse(result);
         var firstEvent = json.RootElement.GetProperty("Events")[0];
@@ -360,15 +361,226 @@ public class SportsScoreboardToolTests
     }
 
     [Fact]
-    public async Task GetScoreboard_ResultIsFormattedJson()
+    public async Task GetScoreboard_ResultIsCompactJson()
     {
         using var client = CreateHttpClient(ValidNbaScoreboardJson);
         var options = CreateOptions();
 
         var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
 
-        Assert.Contains("\n", result);
-        Assert.Contains("  ", result);
+        // The tool result is injected into the model's context, so it must not pay for indentation.
+        Assert.DoesNotContain("\n", result);
+        Assert.DoesNotContain("  ", result);
+        Assert.StartsWith("{\"Events\"", result);
+    }
+
+    [Fact]
+    public async Task GetScoreboard_DefaultDetail_OmitsLowValueFields()
+    {
+        using var client = CreateHttpClient(ValidNbaScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+
+        using var json = JsonDocument.Parse(result);
+        var root = json.RootElement;
+        var league = root.GetProperty("League");
+        var gameEvent = root.GetProperty("Events")[0];
+        var statusType = gameEvent.GetProperty("Status").GetProperty("Type");
+        var homeTeam = gameEvent.GetProperty("Competitors")[0];
+
+        Assert.False(league.TryGetProperty("Id", out _));
+        Assert.False(league.TryGetProperty("Slug", out _));
+        Assert.Equal("NBA", league.GetProperty("Abbreviation").GetString());
+
+        Assert.False(gameEvent.TryGetProperty("Id", out _));
+        Assert.False(gameEvent.TryGetProperty("Name", out _));
+        Assert.False(gameEvent.TryGetProperty("Season", out _));
+        Assert.Equal("OKC @ CHA", gameEvent.GetProperty("ShortName").GetString());
+
+        Assert.False(gameEvent.GetProperty("Status").TryGetProperty("Clock", out _));
+        Assert.False(statusType.TryGetProperty("Id", out _));
+        Assert.False(statusType.TryGetProperty("Name", out _));
+        Assert.False(statusType.TryGetProperty("Description", out _));
+        Assert.False(statusType.TryGetProperty("ShortDetail", out _));
+        Assert.Equal("post", statusType.GetProperty("State").GetString());
+        Assert.Equal("Final", statusType.GetProperty("Detail").GetString());
+
+        Assert.False(homeTeam.TryGetProperty("Id", out _));
+        Assert.Equal("117", homeTeam.GetProperty("Score").GetString());
+        var team = homeTeam.GetProperty("Team");
+        Assert.False(team.TryGetProperty("Id", out _));
+        Assert.False(team.TryGetProperty("Logo", out _));
+        Assert.False(team.TryGetProperty("Color", out _));
+        Assert.Equal("Charlotte Hornets", team.GetProperty("DisplayName").GetString());
+
+        var record = homeTeam.GetProperty("Records")[0];
+        Assert.False(record.TryGetProperty("Name", out _));
+        Assert.Equal("total", record.GetProperty("Type").GetString());
+        Assert.Equal("1-2", record.GetProperty("Summary").GetString());
+
+        var venue = gameEvent.GetProperty("Venue");
+        Assert.False(venue.TryGetProperty("Id", out _));
+        Assert.Equal("Spectrum Center", venue.GetProperty("FullName").GetString());
+    }
+
+    [Fact]
+    public async Task GetScoreboard_LeavesReadableCharactersUnescaped()
+    {
+        var internationalJson = ValidNbaScoreboardJson.Replace("Spectrum Center", "Bell Centre-Accessé & Co.");
+        using var client = CreateHttpClient(internationalJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+
+        Assert.Contains("\"FullName\":\"Bell Centre-Accessé & Co.\"", result);
+    }
+
+    [Fact]
+    public async Task GetScoreboard_OmitsNullAndDefaultValues()
+    {
+        using var client = CreateHttpClient(ValidNbaScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+
+        using var json = JsonDocument.Parse(result);
+        var gameEvent = json.RootElement.GetProperty("Events")[0];
+
+        Assert.False(gameEvent.TryGetProperty("Week", out _));
+
+        var address = gameEvent.GetProperty("Venue").GetProperty("Address");
+        Assert.Equal("NC", address.GetProperty("State").GetString());
+        Assert.False(address.TryGetProperty("Country", out _));
+
+        var homeTeam = gameEvent.GetProperty("Competitors")[0];
+        var awayTeam = gameEvent.GetProperty("Competitors")[1];
+        Assert.True(homeTeam.GetProperty("Winner").GetBoolean());
+        Assert.False(awayTeam.TryGetProperty("Winner", out _));
+    }
+
+    [Fact]
+    public async Task GetScoreboard_FullDetail_ReturnsAllFields()
+    {
+        using var client = CreateHttpClient(ValidNbaScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA, detail: ScoreboardDetail.Full);
+
+        Assert.DoesNotContain("\n", result);
+
+        using var json = JsonDocument.Parse(result);
+        var root = json.RootElement;
+        var gameEvent = root.GetProperty("Events")[0];
+
+        Assert.Equal("46", root.GetProperty("League").GetProperty("Id").GetString());
+        Assert.Equal("nba", root.GetProperty("League").GetProperty("Slug").GetString());
+        Assert.Equal("401591906", gameEvent.GetProperty("Id").GetString());
+        Assert.Equal("Oklahoma City Thunder at Charlotte Hornets", gameEvent.GetProperty("Name").GetString());
+        Assert.Equal(2024, gameEvent.GetProperty("Season").GetProperty("Year").GetInt32());
+
+        var statusType = gameEvent.GetProperty("Status").GetProperty("Type");
+        Assert.Equal("3", statusType.GetProperty("Id").GetString());
+        Assert.Equal("STATUS_FINAL", statusType.GetProperty("Name").GetString());
+        Assert.Equal("Final", statusType.GetProperty("Description").GetString());
+        Assert.Equal("Final", statusType.GetProperty("ShortDetail").GetString());
+
+        var homeTeam = gameEvent.GetProperty("Competitors")[0];
+        Assert.Equal("30", homeTeam.GetProperty("Id").GetString());
+        Assert.Equal("https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/cha.png", homeTeam.GetProperty("Team").GetProperty("Logo").GetString());
+        Assert.Equal("008ca8", homeTeam.GetProperty("Team").GetProperty("Color").GetString());
+        Assert.Equal("overall", homeTeam.GetProperty("Records")[0].GetProperty("Name").GetString());
+        Assert.Equal("1893", gameEvent.GetProperty("Venue").GetProperty("Id").GetString());
+    }
+
+    [Fact]
+    public async Task GetScoreboard_FullDetail_ReturnsNonDefaultClock()
+    {
+        // The fixture's clock is zero, which is omitted as a default value in both detail levels.
+        var inProgressJson = ValidNbaScoreboardJson.Replace("\"clock\": 0.0", "\"clock\": 300.0");
+        using var client = CreateHttpClient(inProgressJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA, detail: ScoreboardDetail.Full);
+
+        using var json = JsonDocument.Parse(result);
+        Assert.Equal(300, json.RootElement.GetProperty("Events")[0].GetProperty("Status").GetProperty("Clock").GetDouble());
+    }
+
+    [Fact]
+    public async Task GetScoreboard_Detail_DoesNotChangeRequestUrl()
+    {
+        string? capturedUrl = null;
+
+        var handler = new CapturingHttpMessageHandler(req =>
+        {
+            capturedUrl = req.RequestUri?.ToString();
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(ValidNbaScoreboardJson, Encoding.UTF8, "application/json")
+            };
+        });
+
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("http://test.espn.com/") };
+        var options = CreateOptions();
+
+        await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA, detail: ScoreboardDetail.Full);
+
+        Assert.Equal("http://test.espn.com/sports/basketball/nba/scoreboard", capturedUrl);
+    }
+
+    [Fact]
+    public async Task GetScoreboard_CancelledRequest_StopsWaitingAndReturnsErrorJson()
+    {
+        var handler = new CancelAwareHttpMessageHandler();
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("http://test.espn.com/") };
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(
+            client, options, Sports.Basketball, Leagues.NBA, cancellationToken: new CancellationToken(canceled: true));
+
+        // The token reached the HTTP handler, so an abandoned request does not wait on ESPN.
+        Assert.True(handler.ObservedCancelledToken);
+        using var json = JsonDocument.Parse(result);
+        Assert.True(json.RootElement.TryGetProperty("error", out _));
+    }
+
+    [Fact]
+    public async Task GetScoreboard_HttpTimeout_ReturnsTimeoutErrorJson()
+    {
+        // HttpClient's own timeout is reported as a cancellation even though the caller did not cancel.
+        var handler = new DelayedHttpMessageHandler();
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("http://test.espn.com/"), Timeout = TimeSpan.FromMilliseconds(100) };
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+
+        using var json = JsonDocument.Parse(result);
+        Assert.Equal("Request to ESPN timed out", json.RootElement.GetProperty("error").GetString());
+    }
+
+    private sealed class CancelAwareHttpMessageHandler : HttpMessageHandler
+    {
+        public bool ObservedCancelledToken { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            ObservedCancelledToken = cancellationToken.IsCancellationRequested;
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }
+    }
+
+    private sealed class DelayedHttpMessageHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(30), cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(ValidNbaScoreboardJson, Encoding.UTF8, "application/json")
+            };
+        }
     }
 
     private sealed class MockHttpMessageHandler(string responseBody, HttpStatusCode statusCode) : HttpMessageHandler

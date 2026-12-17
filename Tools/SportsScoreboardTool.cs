@@ -23,7 +23,9 @@ public static class SportsScoreboardTool
         IOptions<SportsApiOptions> options,
         [Description("The sport type (e.g., for basketball, football, soccer, baseball, hockey, tennis, golf queries)")] Sports sport,
         [Description("The specific league or competition (e.g., NBA, NFL, Premier League, MLB, NHL, ATP, PGA for professional; NCAA for college sports)")] Leagues league,
-        [Description("The date for game results or schedule. Use for queries like 'yesterday', 'last night', 'today', or specific dates. Leave empty for current/latest results.")] DateTime? date = null)
+        [Description("The date for game results or schedule. Use for queries like 'yesterday', 'last night', 'today', or specific dates. Leave empty for current/latest results.")] DateTime? date = null,
+        [Description("How much detail to return. Summary (the default) returns the match-up, date, status, teams, scores, records, and venue. Full also returns ESPN ids, season, team logos and colors, and full status codes.")] ScoreboardDetail detail = ScoreboardDetail.Summary,
+        CancellationToken cancellationToken = default)
     {
         var dateString = date?.ToString("yyyyMMdd") ?? null;
         var sportLower = sport.ToSportString().ToLower();
@@ -33,15 +35,12 @@ public static class SportsScoreboardTool
 
         try
         {
-            Console.Error.WriteLine($"Requesting URL: {url}");
-            Console.Error.WriteLine($"Full URL: {fullUrl}");
-
-            using var jsonDocument = await client.ReadJsonDocumentAsync(url);
+            using var jsonDocument = await client.ReadJsonDocumentAsync(url, cancellationToken);
 
             try
             {
                 var scoreboardDto = ScoreboardResponseDtoExtensions.FromJsonElement(jsonDocument.RootElement);
-                return JsonSerializer.Serialize(scoreboardDto, new JsonSerializerOptions { WriteIndented = true });
+                return ScoreboardJson.Serialize(scoreboardDto, detail);
             }
             catch (Exception deserializationEx)
             {
@@ -51,10 +50,15 @@ public static class SportsScoreboardTool
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error getting scoreboard: {ex.Message}");
+            // HttpClient reports its own timeout as a cancellation, even though nobody asked to cancel.
+            var message = ex is OperationCanceledException && !cancellationToken.IsCancellationRequested
+                ? "Request to ESPN timed out"
+                : ex.Message;
+
+            Console.Error.WriteLine($"Error getting scoreboard: {message}");
             Console.Error.WriteLine($"Stack trace: {ex.StackTrace}");
 
-            return JsonSerializer.Serialize(new { error = ex.Message, url = fullUrl });
+            return JsonSerializer.Serialize(new { error = message, url = fullUrl });
         }
     }
 }
