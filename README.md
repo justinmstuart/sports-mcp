@@ -34,20 +34,20 @@ This is an unofficial tool built for educational and personal use.
 ## Prerequisites
 
 - MCP-compatible client (e.g., Claude Desktop, Cline, etc.)
-- **For prebuilt downloads:** no .NET runtime required (releases are published as self-contained builds)
-- **For building from source:** [.NET 11 SDK](https://dotnet.microsoft.com/download) or later
+- **For prebuilt downloads (Windows and Linux):** no .NET runtime required (releases are published as self-contained builds)
+- **For building from source:** [.NET 11 SDK](https://dotnet.microsoft.com/download) or later. macOS users also build the server this way; see [Build your own executable on macOS](#build-your-own-executable-on-macos).
 
 ## Installation
 
 ### Option A: Download a prebuilt build (recommended)
+
+Prebuilt builds are published for Windows and Linux. On macOS, [build your own executable](#build-your-own-executable-on-macos) instead.
 
 1. Download the latest build for your platform from the [GitHub Releases](https://github.com/justinmstuart/sports-mcp/releases) page (or from a manual run of the **Build Release** workflow in GitHub Actions).
    - Windows (x64): `sports-mcp-win-x64.zip`
    - Windows (ARM64): `sports-mcp-win-arm64.zip`
    - Linux (x64): `sports-mcp-linux-x64.zip`
    - Linux (ARM64): `sports-mcp-linux-arm64.zip`
-   - macOS (Apple Silicon): `sports-mcp-osx-arm64.zip`
-   - macOS (Intel): `sports-mcp-osx-x64.zip`
 2. Extract the archive to a folder you want to keep the server in (for example `C:\Tools\sports-mcp\` or `~/tools/sports-mcp/`).
 3. Confirm the extracted folder contains the `sports-mcp` executable and `appsettings.json`.
 4. (Optional) Edit `appsettings.json` if you need to change the ESPN API base URL. The default is:
@@ -64,7 +64,7 @@ The nested setting is `SportsApi:BaseUrl`; the equivalent environment variable i
 
 5. Configure your MCP client to run the downloaded executable (see [Configure your MCP client](#configure-your-mcp-client)).
 
-On macOS/Linux, you may need to make the binary executable after extracting:
+On Linux, you may need to make the binary executable after extracting:
 
 ```bash
 chmod +x ./sports-mcp
@@ -112,11 +112,35 @@ Add the server to your MCP client configuration. For Claude Desktop, edit `claud
 
 You can also open it from Claude Desktop via **Settings > Developer > Edit Config**.
 
+### Build your own executable on macOS
+
+There are no prebuilt downloads for macOS. The release workflow used to build them, but its macOS jobs never got a runner: GitHub-hosted macOS runners have been in short supply, and a job that waits about 15 minutes for one is cancelled automatically. A release is only published once every build job succeeds, so these jobs blocked the whole release and were removed from the workflow.
+
+Building the server on a Mac takes one `dotnet publish` command and produces the same kind of self-contained executable as the prebuilt downloads.
+
+1. Install the [.NET 11 SDK](https://dotnet.microsoft.com/download) or later.
+
+2. Clone the repository and publish the executable. Use `-r osx-arm64` on Apple Silicon Macs or `-r osx-x64` on Intel Macs:
+
+   ```bash
+   git clone https://github.com/justinmstuart/sports-mcp.git
+   cd sports-mcp
+   dotnet publish sports-mcp.csproj -c Release -r osx-arm64 --self-contained true -p:PublishSingleFile=true -o publish
+   ```
+
+3. The `publish` folder now contains the `sports-mcp` executable and `appsettings.json`. The executable is self-contained, so the .NET SDK is only needed for the build step above.
+
+4. Point your MCP client at that executable (see [Configure your MCP client](#configure-your-mcp-client)).
+
+You can also run straight from the source checkout with `dotnet run --project ...`, as described under Option B.
+
 ### Configure your MCP client
 
 Use an absolute path to the executable or project. With an absolute path, the client can start the server regardless of its own working directory.
 
-#### Using a downloaded/prebuilt executable (recommended)
+#### Using a built executable (recommended)
+
+This applies to a prebuilt download and to an executable you built yourself.
 
 **Windows** example:
 
@@ -131,13 +155,26 @@ Use an absolute path to the executable or project. With an absolute path, the cl
 }
 ```
 
-**macOS / Linux** example:
+**Linux** example:
 
 ```json
 {
   "mcpServers": {
     "sports": {
       "command": "/home/you/tools/sports-mcp/sports-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+**macOS** example (an executable you built yourself; see [Build your own executable on macOS](#build-your-own-executable-on-macos)):
+
+```json
+{
+  "mcpServers": {
+    "sports": {
+      "command": "/Users/you/dev/sports-mcp/publish/sports-mcp",
       "args": []
     }
   }
