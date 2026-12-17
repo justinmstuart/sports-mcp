@@ -24,6 +24,7 @@ public class LeaguesExtensionsTests
     [InlineData(Leagues.LPGA, "lpga")]
     [InlineData(Leagues.EuropeanTour, "eur")]
     [InlineData(Leagues.NASCAR, "nascar-premier")]
+    [InlineData(Leagues.IndyCar, "irl")]
     [InlineData(Leagues.F1, "f1")]
     [InlineData(Leagues.ATP, "atp")]
     [InlineData(Leagues.WTA, "wta")]

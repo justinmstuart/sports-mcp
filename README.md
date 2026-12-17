@@ -359,6 +359,7 @@ Compact JSON with null and default values omitted (see [Response Format](#respon
 ### 🏎️ Racing
 
 - **NASCAR**: NASCAR Cup Series
+- **IndyCar**: IndyCar Series
 - **F1**: Formula 1
 
 ## Configuration

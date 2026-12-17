@@ -21,6 +21,7 @@ public enum Leagues
     LPGA,
     EuropeanTour,
     NASCAR,
+    IndyCar,
     F1,
     ATP,
     WTA,
@@ -70,6 +71,8 @@ public static class LeaguesExtensions
                 return "eur";
             case Leagues.NASCAR:
                 return "nascar-premier";
+            case Leagues.IndyCar:
+                return "irl";
             case Leagues.F1:
                 return "f1";
             case Leagues.ATP:
