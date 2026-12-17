@@ -1,4 +1,5 @@
-﻿using System.Net.Http.Headers;
+﻿using System.Net;
+using System.Net.Http.Headers;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -33,8 +34,17 @@ builder.Services.AddMcpServer()
 builder.Services.AddSingleton<HttpClient>(sp =>
 {
     var options = sp.GetRequiredService<IOptions<SportsApiOptions>>().Value;
-    var handler = new HttpClientHandler();
-    var client = new HttpClient(handler) { BaseAddress = new Uri(options.BaseUrl) };
+    // ESPN serves compressed responses. Without this the client downloads the full uncompressed payload.
+    var handler = new HttpClientHandler
+    {
+        AutomaticDecompression = DecompressionMethods.All
+    };
+    var client = new HttpClient(handler)
+    {
+        BaseAddress = new Uri(options.BaseUrl),
+        // The default HttpClient timeout is 100 seconds, which is far too long to wait on a tool call.
+        Timeout = TimeSpan.FromSeconds(15)
+    };
     client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
     return client;
 });

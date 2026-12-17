@@ -29,7 +29,7 @@ This is an unofficial tool built for educational and personal use.
 
 ![Terminal demo asking "What were the NBA scores last night?" and showing trimmed real `get_scoreboard` output](docs/demo.png)
 
-*Terminal demo using real `get_scoreboard` output from the MCP server, trimmed for readability.*
+*Terminal demo using real `get_scoreboard` output (default summary detail) from the MCP server, formatted and trimmed for readability. The tool itself returns compact JSON.*
 
 ## Prerequisites
 
@@ -230,31 +230,33 @@ Once configured, you can ask your AI assistant natural language questions about 
 
 ### Example prompts and output
 
+`get_scoreboard` returns compact JSON to keep tool results small for the model. The examples below are pretty-printed and trimmed for readability.
+
 **Prompt:** "What were the NBA scores last night?"
 
 Trimmed `get_scoreboard` result:
 
 ```json
 {
-  "League": { "Abbreviation": "NBA" },
   "Events": [
     {
-      "ShortName": "SA @ CLE",
+      "ShortName": "WSH @ BOS",
       "Status": { "Type": { "State": "post", "Detail": "Final" } },
       "Competitors": [
-        { "Team": { "Abbreviation": "CLE" }, "Score": "113", "Winner": false },
-        { "Team": { "Abbreviation": "SA" }, "Score": "117", "Winner": true }
+        { "HomeAway": "home", "Winner": true, "Team": { "DisplayName": "Boston Celtics", "Abbreviation": "BOS" }, "Score": "119" },
+        { "HomeAway": "away", "Team": { "DisplayName": "Washington Wizards", "Abbreviation": "WSH" }, "Score": "114" }
       ]
     },
     {
-      "ShortName": "DEN @ POR",
+      "ShortName": "LAC @ CHA",
       "Status": { "Type": { "State": "post", "Detail": "Final" } },
       "Competitors": [
-        { "Team": { "Abbreviation": "POR" }, "Score": "111", "Winner": false },
-        { "Team": { "Abbreviation": "DEN" }, "Score": "120", "Winner": true }
+        { "HomeAway": "home", "Winner": true, "Team": { "DisplayName": "Charlotte Hornets", "Abbreviation": "CHA" }, "Score": "109" },
+        { "HomeAway": "away", "Team": { "DisplayName": "LA Clippers", "Abbreviation": "LAC" }, "Score": "86" }
       ]
     }
-  ]
+  ],
+  "League": { "Name": "National Basketball Association", "Abbreviation": "NBA" }
 }
 ```
 
@@ -262,17 +264,17 @@ Trimmed `get_scoreboard` result:
 
 ```json
 {
-  "League": { "Abbreviation": "NFL" },
   "Events": [
     {
       "ShortName": "PIT @ JAX",
       "Status": { "Type": { "State": "post", "Detail": "Final" } },
       "Competitors": [
-        { "Team": { "Abbreviation": "JAX" }, "Score": "27", "Winner": true },
-        { "Team": { "Abbreviation": "PIT" }, "Score": "9", "Winner": false }
+        { "HomeAway": "home", "Winner": true, "Team": { "DisplayName": "Jacksonville Jaguars", "Abbreviation": "JAX" }, "Score": "27" },
+        { "HomeAway": "away", "Team": { "DisplayName": "Pittsburgh Steelers", "Abbreviation": "PIT" }, "Score": "9" }
       ]
     }
-  ]
+  ],
+  "League": { "Name": "National Football League", "Abbreviation": "NFL" }
 }
 ```
 
@@ -280,13 +282,13 @@ Trimmed `get_scoreboard` result:
 
 ```json
 {
-  "League": { "Abbreviation": "Premier League" },
   "Events": [
     {
       "ShortName": "NEW @ BRE",
       "Status": { "Type": { "State": "pre", "Detail": "Sat, December 19th at 7:30 AM EST" } }
     }
-  ]
+  ],
+  "League": { "Name": "English Premier League", "Abbreviation": "Premier League" }
 }
 ```
 
@@ -301,13 +303,15 @@ Retrieves sports scores, schedules, and game information.
 - `sport` (required): The sport type (Football, Basketball, Soccer, Baseball, Hockey, Tennis, Golf, Racing)
 - `league` (required): The specific league or competition
 - `date` (optional): The date for results or schedule (ISO format: YYYY-MM-DD). Defaults to current date if omitted.
+- `detail` (optional): How much of the response to return. `Summary` (the default) covers questions like "who won", "what's the score", and "when is the next game". `Full` also returns ESPN ids, the season, team logos and colors, and the full set of status codes.
 
 **Returns:**
 
-- List of games/events with scores, team information, status, venue, and broadcast details
-- League information
-- Team records and statistics
-- Game status (scheduled, in-progress, final)
+Compact JSON with null and default values omitted (see [Response Format](#response-format)):
+
+- `Events`: one entry per game with the match-up, date, status, competitors (team, score, winner, home or away, records), and venue
+- `League`: the league name and abbreviation
+- An `error` object instead of a scoreboard when the ESPN request fails or times out
 
 ## Supported Sports & Leagues
 
@@ -427,8 +431,9 @@ The test suite covers:
 
 - **Sports & League enums** (`Models/SportsExtensionsTests.cs`, `Models/LeaguesExtensionsTests.cs`): Verifies every `Sports` and `Leagues` enum value maps to the correct ESPN API path segment.
 - **Scoreboard DTO parsing** (`Models/ScoreboardDtoTests.cs`): Validates JSON-to-DTO deserialization for all data classes including league info, game status, venue details, team competitors, game events, and full scoreboard responses. Edge cases such as missing optional fields, empty event lists, and international venues are tested.
-- **HTTP client extension** (`Extensions/HttpClientExtTests.cs`): Tests successful JSON document retrieval, HTTP error propagation, and that request URIs are constructed correctly.
-- **GetScoreboard tool** (`Tools/SportsScoreboardToolTests.cs`): End-to-end tests using a mock HTTP handler that verify the correct URL is built from sport/league/date parameters, that valid responses are deserialized and serialized as indented JSON, and that HTTP or deserialization errors produce a well-formed error JSON response.
+- **Scoreboard detail level** (`Models/ScoreboardDetailTests.cs`): Pins the `Summary` and `Full` values that clients pass for the `detail` parameter, with `Summary` as the default.
+- **HTTP client extension** (`Extensions/HttpClientExtTests.cs`): Tests successful JSON document retrieval, HTTP error propagation, request URI construction, and cancellation.
+- **GetScoreboard tool** (`Tools/SportsScoreboardToolTests.cs`): End-to-end tests using a mock HTTP handler that verify the correct URL is built from sport, league, and date parameters; that valid responses are deserialized and serialized as compact JSON with the fields for the requested `detail` level; that cancelled requests stop waiting; and that HTTP timeouts, HTTP errors, or deserialization errors produce a well-formed error JSON response.
 
 #### Testing Approach
 
@@ -447,6 +452,7 @@ sports-mcp.Tests/
 │   └── HttpClientExtTests.cs   # HTTP client extension tests
 ├── Models/
 │   ├── LeaguesExtensionsTests.cs  # League enum mapping tests
+│   ├── ScoreboardDetailTests.cs   # ScoreboardDetail enum tests
 │   ├── ScoreboardDtoTests.cs      # DTO JSON parsing tests
 │   └── SportsExtensionsTests.cs   # Sport enum mapping tests
 └── Tools/
@@ -461,9 +467,11 @@ sports-mcp/
 ├── Models/             # Data models and enums
 │   ├── Sports.cs       # Sport type enums
 │   ├── Leagues.cs      # League enums
-│   └── ScoreboardDto.cs # Response DTOs
+│   ├── ScoreboardDetail.cs # Detail levels for the scoreboard response
+│   └── ScoreboardDto.cs    # Response DTOs
 ├── Options/            # Configuration options
 ├── Tools/              # MCP tool implementations
+│   ├── ScoreboardJson.cs     # Tool result serialization
 │   └── SportsScoreboardTool.cs
 ├── Program.cs          # Application entry point
 └── appsettings.json    # Configuration file
@@ -471,54 +479,61 @@ sports-mcp/
 
 ## Response Format
 
-The server returns structured JSON data including:
+`get_scoreboard` returns compact JSON with null and default values omitted. Fields that are missing, `null`, `false`, or `0` are left out. The default `Summary` detail level is shaped for score and schedule questions (shown here pretty-printed):
 
 ```json
 {
   "Events": [
     {
-      "Id": "401810505",
-      "Name": "Sacramento Kings at Detroit Pistons",
-      "ShortName": "SAC @ DET",
-      "Date": "2026-01-25T20:00:00Z",
-      "Status": {
-        "Clock": 0,
-        "DisplayClock": "0:00",
-        "Period": 4,
-        "Type": {
-          "State": "post",
-          "Completed": true,
-          "Detail": "Final"
-        }
-      },
+      "ShortName": "WSH @ BOS",
+      "Date": "2026-12-17T00:00:00Z",
       "Competitors": [
         {
-          "Team": {
-            "DisplayName": "Detroit Pistons",
-            "Abbreviation": "DET",
-            "Logo": "https://..."
-          },
-          "Score": "139",
-          "Winner": true,
           "HomeAway": "home",
-          "Records": [...]
+          "Winner": true,
+          "Team": { "DisplayName": "Boston Celtics", "Abbreviation": "BOS" },
+          "Score": "119",
+          "Records": [
+            { "Type": "total", "Summary": "19-8" },
+            { "Type": "home", "Summary": "9-2" },
+            { "Type": "road", "Summary": "10-6" }
+          ]
+        },
+        {
+          "HomeAway": "away",
+          "Team": { "DisplayName": "Washington Wizards", "Abbreviation": "WSH" },
+          "Score": "114",
+          "Records": [
+            { "Type": "total", "Summary": "9-18" },
+            { "Type": "home", "Summary": "4-8" },
+            { "Type": "road", "Summary": "5-10" }
+          ]
         }
       ],
+      "Status": {
+        "DisplayClock": "12:00",
+        "Period": 4,
+        "Type": { "State": "post", "Completed": true, "Detail": "Final" }
+      },
       "Venue": {
-        "FullName": "Little Caesars Arena",
-        "Address": {
-          "City": "Detroit",
-          "State": "MI"
-        }
+        "FullName": "TD Garden",
+        "Address": { "City": "Boston", "State": "MA" }
       }
     }
   ],
-  "League": {
-    "Name": "National Basketball Association",
-    "Abbreviation": "NBA"
-  }
+  "League": { "Name": "National Basketball Association", "Abbreviation": "NBA" }
 }
 ```
+
+Football events also include the week, for example `"Week": { "Number": 14 }`.
+
+With `detail=Full`, the same structure also includes:
+
+- Event: `Id`, `Name` (the long form of `ShortName`), and `Season` (`Year`, `Type`, `Slug`)
+- Competitor and team: ESPN `Id`s, plus the team `Logo` URL and `Color`
+- Status: `Clock` (seconds remaining) and the full `Type` codes (`Id`, `Name`, `Description`, `ShortDetail`)
+- Records: `Name`
+- League and venue: ESPN `Id`s, and the league `Slug`
 
 ## Troubleshooting
 
@@ -539,6 +554,7 @@ This error can occur if the API response structure changes or contains unexpecte
 - Verify internet connectivity
 - Check if ESPN API endpoint is accessible: `https://site.api.espn.com/apis/site/v2/`
 - Ensure no firewall is blocking the connection
+- Requests to ESPN time out after 15 seconds and return `{"error":"Request to ESPN timed out","url":"..."}`
 
 ## Data Source
 
