@@ -47,7 +47,7 @@ public static class LeaguesExtensions
             case Leagues.MLB:
                 return "mlb";
             case Leagues.MenCollegeBaseball:
-                return "mens-college-baseball";
+                return "college-baseball";
             case Leagues.EPL:
                 return "eng.1";
             case Leagues.MLS:
@@ -69,7 +69,7 @@ public static class LeaguesExtensions
             case Leagues.EuropeanTour:
                 return "eur";
             case Leagues.NASCAR:
-                return "irl";
+                return "nascar-premier";
             case Leagues.F1:
                 return "f1";
             case Leagues.ATP:
