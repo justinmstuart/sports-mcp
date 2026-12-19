@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Net;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 
@@ -304,7 +306,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(ValidNbaScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA");
 
         using var json = JsonDocument.Parse(result);
         Assert.Equal("NBA", json.RootElement.GetProperty("League").GetProperty("Abbreviation").GetString());
@@ -317,7 +319,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(SoccerScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Soccer, Leagues.EPL);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Soccer", "EPL");
 
         using var json = JsonDocument.Parse(result);
         Assert.False(json.RootElement.TryGetProperty("error", out _));
@@ -333,7 +335,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(ValidNbaScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA, detail: ScoreboardDetail.Full);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA", detail: "Full");
 
         using var json = JsonDocument.Parse(result);
         var firstEvent = json.RootElement.GetProperty("Events")[0];
@@ -348,7 +350,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(ValidNbaScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA");
 
         using var json = JsonDocument.Parse(result);
         var competitors = json.RootElement.GetProperty("Events")[0].GetProperty("Competitors");
@@ -378,7 +380,7 @@ public class SportsScoreboardToolTests
         using var client = new HttpClient(handler) { BaseAddress = new Uri("http://test.espn.com/") };
         var options = CreateOptions();
 
-        await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA, new DateTime(2026, 1, 25));
+        await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA", "20260125");
 
         Assert.NotNull(capturedUrl);
         Assert.Contains("dates=20260125", capturedUrl);
@@ -401,7 +403,7 @@ public class SportsScoreboardToolTests
         using var client = new HttpClient(handler) { BaseAddress = new Uri("http://test.espn.com/") };
         var options = CreateOptions();
 
-        await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA");
 
         Assert.NotNull(capturedUrl);
         Assert.DoesNotContain("dates=", capturedUrl);
@@ -424,7 +426,7 @@ public class SportsScoreboardToolTests
         using var client = new HttpClient(handler) { BaseAddress = new Uri("http://test.espn.com/") };
         var options = CreateOptions();
 
-        await SportsScoreboardTool.GetScoreboard(client, options, Sports.Football, Leagues.NFL);
+        await SportsScoreboardTool.GetScoreboard(client, options, "Football", "NFL");
 
         Assert.NotNull(capturedUrl);
         Assert.Contains("sports/football/nfl/scoreboard", capturedUrl);
@@ -449,7 +451,7 @@ public class SportsScoreboardToolTests
         using var client = new HttpClient(handler) { BaseAddress = new Uri("http://test.espn.com/") };
         var options = CreateOptions();
 
-        await SportsScoreboardTool.GetScoreboard(client, options, Sports.Soccer, Leagues.UEFAEuropaLeague);
+        await SportsScoreboardTool.GetScoreboard(client, options, "Soccer", "UEFAEuropaLeague");
 
         Assert.NotNull(capturedUrl);
         Assert.Contains("sports/soccer/uefa.europa/scoreboard", capturedUrl);
@@ -463,7 +465,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(GolfScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Golf, Leagues.PGA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Golf", "PGA");
 
         using var json = JsonDocument.Parse(result);
         var competitors = json.RootElement.GetProperty("Events")[0].GetProperty("Competitors");
@@ -488,7 +490,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(TennisScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Tennis, Leagues.ATP);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Tennis", "ATP");
 
         using var json = JsonDocument.Parse(result);
         var gameEvent = json.RootElement.GetProperty("Events")[0];
@@ -511,7 +513,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient("Not Found", HttpStatusCode.NotFound);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA");
 
         using var json = JsonDocument.Parse(result);
         Assert.True(json.RootElement.TryGetProperty("error", out _));
@@ -523,7 +525,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient("not valid json at all");
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA");
 
         using var json2 = JsonDocument.Parse(result);
         Assert.True(json2.RootElement.TryGetProperty("error", out _));
@@ -544,7 +546,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(emptyJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA");
 
         using var json = JsonDocument.Parse(result);
         Assert.Equal(0, json.RootElement.GetProperty("Events").GetArrayLength());
@@ -557,7 +559,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(ValidNbaScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA");
 
         // The tool result is injected into the model's context, so it must not pay for indentation.
         Assert.DoesNotContain("\n", result);
@@ -571,7 +573,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(ValidNbaScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA");
 
         using var json = JsonDocument.Parse(result);
         var root = json.RootElement;
@@ -622,7 +624,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(internationalJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA");
 
         Assert.Contains("\"FullName\":\"Bell Centre-Accessé & Co.\"", result);
     }
@@ -633,7 +635,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(ValidNbaScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA");
 
         using var json = JsonDocument.Parse(result);
         var gameEvent = json.RootElement.GetProperty("Events")[0];
@@ -656,7 +658,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(ValidNbaScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA, detail: ScoreboardDetail.Full);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA", detail: "Full");
 
         Assert.DoesNotContain("\n", result);
 
@@ -692,7 +694,7 @@ public class SportsScoreboardToolTests
         using var client = CreateHttpClient(inProgressJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA, detail: ScoreboardDetail.Full);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA", detail: "Full");
 
         using var json = JsonDocument.Parse(result);
         Assert.Equal(300, json.RootElement.GetProperty("Events")[0].GetProperty("Status").GetProperty("Clock").GetDouble());
@@ -715,7 +717,7 @@ public class SportsScoreboardToolTests
         using var client = new HttpClient(handler) { BaseAddress = new Uri("http://test.espn.com/") };
         var options = CreateOptions();
 
-        await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA, detail: ScoreboardDetail.Full);
+        await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA", detail: "Full");
 
         Assert.Equal("http://test.espn.com/sports/basketball/nba/scoreboard", capturedUrl);
     }
@@ -728,7 +730,7 @@ public class SportsScoreboardToolTests
         var options = CreateOptions();
 
         var result = await SportsScoreboardTool.GetScoreboard(
-            client, options, Sports.Basketball, Leagues.NBA, cancellationToken: new CancellationToken(canceled: true));
+            client, options, "Basketball", "NBA", cancellationToken: new CancellationToken(canceled: true));
 
         // The token reached the HTTP handler, so an abandoned request does not wait on ESPN.
         Assert.True(handler.ObservedCancelledToken);
@@ -744,10 +746,176 @@ public class SportsScoreboardToolTests
         using var client = new HttpClient(handler) { BaseAddress = new Uri("http://test.espn.com/"), Timeout = TimeSpan.FromMilliseconds(100) };
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Basketball, Leagues.NBA);
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA");
 
         using var json = JsonDocument.Parse(result);
         Assert.Equal("Request to ESPN timed out", json.RootElement.GetProperty("error").GetString());
+    }
+
+    // ── Argument validation ─────────────────────────────────────────────────
+
+    [Fact]
+    public async Task GetScoreboard_InvalidSport_ReturnsSpecificError()
+    {
+        using var client = CreateHttpClient(ValidNbaScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Cricket", "NBA");
+
+        using var json = JsonDocument.Parse(result);
+        var error = json.RootElement.GetProperty("error").GetString();
+        Assert.StartsWith("Invalid value for 'sport': 'Cricket'.", error);
+        Assert.Contains("Allowed values", error);
+        Assert.Contains("Football", error);
+        Assert.Contains("Tennis", error);
+    }
+
+    [Fact]
+    public async Task GetScoreboard_InvalidLeague_ReturnsSpecificError()
+    {
+        using var client = CreateHttpClient(ValidNbaScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NCAA");
+
+        using var json = JsonDocument.Parse(result);
+        var error = json.RootElement.GetProperty("error").GetString();
+        Assert.StartsWith("Invalid value for 'league': 'NCAA'.", error);
+        Assert.Contains("Allowed values", error);
+        Assert.Contains("NBA", error);
+        Assert.Contains("WTA", error);
+    }
+
+    [Fact]
+    public async Task GetScoreboard_MismatchedSportAndLeague_ReturnsSpecificError()
+    {
+        using var client = CreateHttpClient(ValidNbaScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Tennis", "NBA");
+
+        using var json = JsonDocument.Parse(result);
+        var error = json.RootElement.GetProperty("error").GetString();
+        Assert.StartsWith("League 'NBA' is not valid for sport 'Tennis'.", error);
+        Assert.Contains("'NBA' is a Basketball league", error);
+        Assert.Contains("Leagues for sport 'Tennis': ATP, WTA", error);
+    }
+
+    [Theory]
+    [InlineData("yesterday")]
+    [InlineData("25/01/2026")]
+    [InlineData("01/25/2026")]
+    [InlineData("2026-12-18T10:00:00Z")]
+    public async Task GetScoreboard_InvalidDate_ReturnsSpecificError(string date)
+    {
+        using var client = CreateHttpClient(ValidNbaScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA", date);
+
+        using var json = JsonDocument.Parse(result);
+        var error = json.RootElement.GetProperty("error").GetString();
+        Assert.StartsWith($"Invalid value for 'date': '{date}'.", error);
+        Assert.Contains("YYYYMMDD", error);
+    }
+
+    [Theory]
+    [InlineData("everything")]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("Summary, Full")]
+    public async Task GetScoreboard_InvalidDetail_ReturnsSpecificError(string detail)
+    {
+        using var client = CreateHttpClient(ValidNbaScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA", detail: detail);
+
+        using var json = JsonDocument.Parse(result);
+        var error = json.RootElement.GetProperty("error").GetString();
+        Assert.StartsWith($"Invalid value for 'detail': '{detail}'.", error);
+        Assert.Contains("Summary", error);
+        Assert.Contains("Full", error);
+    }
+
+    [Fact]
+    public async Task GetScoreboard_CommaSeparatedSport_ReturnsSpecificError()
+    {
+        using var client = CreateHttpClient(ValidNbaScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Golf, Racing", "PGA");
+
+        using var json = JsonDocument.Parse(result);
+        var error = json.RootElement.GetProperty("error").GetString();
+        Assert.StartsWith("Invalid value for 'sport': 'Golf, Racing'.", error);
+    }
+
+    [Fact]
+    public async Task GetScoreboard_ValidArguments_AreCaseInsensitive()
+    {
+        using var client = CreateHttpClient(ValidNbaScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "basketball", "nBa", " 2026-01-25 ", detail: "full");
+
+        using var json = JsonDocument.Parse(result);
+        Assert.False(json.RootElement.TryGetProperty("error", out _));
+        // Full detail was honored via the case-insensitive value.
+        var gameEvent = json.RootElement.GetProperty("Events")[0];
+        Assert.Equal("401591906", gameEvent.GetProperty("Id").GetString());
+    }
+
+    [Fact]
+    public async Task GetScoreboard_EmptyDate_IsTreatedAsNoDate()
+    {
+        string? capturedUrl = null;
+
+        var handler = new CapturingHttpMessageHandler(req =>
+        {
+            capturedUrl = req.RequestUri?.ToString();
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(ValidNbaScoreboardJson, Encoding.UTF8, "application/json")
+            };
+        });
+
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("http://test.espn.com/") };
+        var options = CreateOptions();
+
+        await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA", " ");
+
+        Assert.NotNull(capturedUrl);
+        Assert.DoesNotContain("dates=", capturedUrl);
+    }
+
+    [Fact]
+    public void GetScoreboard_ParameterDescriptions_ListEveryAllowedValue()
+    {
+        // The tool schema carries the allowed values in the parameter descriptions,
+        // so they must stay in sync with the enums.
+        var method = typeof(SportsScoreboardTool).GetMethod(nameof(SportsScoreboardTool.GetScoreboard));
+        Assert.NotNull(method);
+
+        var sportDescription = method.GetParameters()
+            .Single(p => p.Name == "sport")
+            .GetCustomAttribute<DescriptionAttribute>()?
+            .Description;
+        Assert.NotNull(sportDescription);
+        foreach (var name in Enum.GetNames<Sports>())
+        {
+            Assert.Contains(name, sportDescription);
+        }
+
+        var leagueDescription = method.GetParameters()
+            .Single(p => p.Name == "league")
+            .GetCustomAttribute<DescriptionAttribute>()?
+            .Description;
+        Assert.NotNull(leagueDescription);
+        foreach (var name in Enum.GetNames<Leagues>())
+        {
+            Assert.Contains(name, leagueDescription);
+        }
     }
 
     private sealed class CancelAwareHttpMessageHandler : HttpMessageHandler
