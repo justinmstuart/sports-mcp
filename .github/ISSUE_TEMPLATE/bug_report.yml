@@ -1,0 +1,66 @@
+name: Bug report
+description: Something in sports-mcp is not working as documented.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem with sports-mcp. The more specific the tool
+        call, the easier it is to reproduce.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What happened, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact tool arguments when possible.
+      placeholder: |
+        1. Configured my MCP client to run sports-mcp ...
+        2. Asked the assistant ...
+        3. The tool call was get_scoreboard with sport=..., league=..., date=...
+    validations:
+      required: true
+  - type: textarea
+    id: response
+    attributes:
+      label: Tool response or error text
+      description: The JSON the tool returned, or the error shown by your MCP client. Paste it as-is in a code block.
+    validations:
+      required: false
+  - type: input
+    id: sport-league
+    attributes:
+      label: Sport and league (if applicable)
+      placeholder: "e.g. Basketball / NBA"
+  - type: dropdown
+    id: install
+    attributes:
+      label: How is the server installed?
+      options:
+        - Prebuilt download (GitHub Releases)
+        - Built from source
+        - dotnet run from a source checkout
+        - Other or not sure
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, .NET version for source builds, and the MCP client you use.
+      placeholder: "e.g. Windows 11, .NET 11 SDK, Claude Desktop"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Logs, screenshots, or other context.
+    validations:
+      required: false
