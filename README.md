@@ -636,7 +636,7 @@ This project is licensed under the [MIT License](LICENSE).
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit issues or pull requests.
+Contributions are welcome! Please feel free to submit issues or pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, testing expectations, and the pull request checklist, and [SECURITY.md](SECURITY.md) for how to report security problems privately.
 
 ## Acknowledgments
 

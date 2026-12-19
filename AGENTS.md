@@ -19,6 +19,10 @@ The ESPN API is unofficial and may change or become unavailable without notice. 
 - `README.md`: human-facing installation, configuration, usage, and development documentation.
 - `.github/workflows/ci.yml`: required restore, Release build, and test sequence.
 - `.github/workflows/release.yml`: self-contained Windows and Linux release builds.
+- `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md`: structured bug report, feature request, and pull request forms.
+- `.github/dependabot.yml`: weekly NuGet and GitHub Actions dependency updates.
+- `SECURITY.md`: supported versions and private vulnerability reporting policy.
+- `CONTRIBUTING.md`: human-facing contribution guide.
 
 ## Setup and development commands
 
