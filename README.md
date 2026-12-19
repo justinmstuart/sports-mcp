@@ -1,6 +1,7 @@
 # Sports MCP Server
 
 [![CI](https://github.com/justinmstuart/sports-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/justinmstuart/sports-mcp/actions/workflows/ci.yml)
+[![NuGet](https://img.shields.io/nuget/v/sports-mcp)](https://www.nuget.org/packages/sports-mcp)
 
 > **Ask your AI for last night's scores.**
 
@@ -53,12 +54,27 @@ This is an unofficial tool built for educational and personal use.
 ## Prerequisites
 
 - MCP-compatible client (e.g., Claude Desktop, Cline, etc.)
+- **For installing as a .NET tool (NuGet):** [.NET 11 SDK](https://dotnet.microsoft.com/download) or later (the tool is framework-dependent)
 - **For prebuilt downloads (Windows and Linux):** no .NET runtime required (releases are published as self-contained builds)
 - **For building from source:** [.NET 11 SDK](https://dotnet.microsoft.com/download) or later. macOS users also build the server this way; see [Build your own executable on macOS](#build-your-own-executable-on-macos).
 
 ## Installation
 
-### Option A: Download a prebuilt build (recommended)
+### Option A: Install as a .NET tool (recommended)
+
+If you have the .NET 11 SDK (or later), this is a one-line install:
+
+```bash
+dotnet tool install --global sports-mcp
+```
+
+This puts a `sports-mcp` command on your PATH (restart your terminal if it was open during the install). The tool is framework-dependent and runs on the .NET 11 runtime. No configuration is required: the default ESPN endpoint is built in, and you can override it later with the `SportsApi__BaseUrl` environment variable.
+
+Update the tool with `dotnet tool update --global sports-mcp`, or remove it with `dotnet tool uninstall --global sports-mcp`.
+
+Then configure your MCP client to run the `sports-mcp` command (see [Configure your MCP client](#configure-your-mcp-client)).
+
+### Option B: Download a prebuilt build
 
 Prebuilt builds are published for Windows and Linux. On macOS, [build your own executable](#build-your-own-executable-on-macos) instead.
 
@@ -68,8 +84,8 @@ Prebuilt builds are published for Windows and Linux. On macOS, [build your own e
    - Linux (x64): `sports-mcp-linux-x64.zip`
    - Linux (ARM64): `sports-mcp-linux-arm64.zip`
 2. Extract the archive to a folder you want to keep the server in (for example `C:\Tools\sports-mcp\` or `~/tools/sports-mcp/`).
-3. Confirm the extracted folder contains the `sports-mcp` executable and `appsettings.json`.
-4. (Optional) Edit `appsettings.json` if you need to change the ESPN API base URL. The default is:
+3. The extracted folder contains the `sports-mcp` executable. No configuration file is needed: the default ESPN endpoint is built in.
+4. (Optional) To point the server at a different ESPN API base URL, create `appsettings.json` next to the executable with:
 
 ```json
 {
@@ -89,7 +105,7 @@ On Linux, you may need to make the binary executable after extracting:
 chmod +x ./sports-mcp
 ```
 
-### Option B: Build from source
+### Option C: Build from source
 
 #### 1. Clone and Build
 
@@ -151,13 +167,28 @@ Building the server on a Mac takes one `dotnet publish` command and produces the
 
 4. Point your MCP client at that executable (see [Configure your MCP client](#configure-your-mcp-client)).
 
-You can also run straight from the source checkout with `dotnet run --project ...`, as described under Option B.
+You can also run straight from the source checkout with `dotnet run --project ...`, as described under Option C.
 
 ### Configure your MCP client
 
-Use an absolute path to the executable or project. With an absolute path, the client can start the server regardless of its own working directory.
+Use an absolute path to the executable or project. With an absolute path, the client can start the server regardless of its own working directory. The .NET global tool is the exception: after `dotnet tool install`, the `sports-mcp` command is on your PATH and works from any working directory.
 
-#### Using a built executable (recommended)
+#### Using the .NET global tool (NuGet install)
+
+Works the same on Windows, macOS, and Linux:
+
+```json
+{
+  "mcpServers": {
+    "sports": {
+      "command": "sports-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+#### Using a built executable
 
 This applies to a prebuilt download and to an executable you built yourself.
 
@@ -383,6 +414,8 @@ Compact JSON with null and default values omitted (see [Response Format](#respon
 
 ## Configuration
 
+No configuration is required. The server has the default ESPN endpoint built in (`https://site.api.espn.com/apis/site/v2/`). Use one of the following only if you need to override it.
+
 ### Using appsettings.json
 
 ```json
@@ -429,6 +462,14 @@ dotnet build
 dotnet run
 ```
 
+### Packing the .NET Tool
+
+The NuGet package is built and published by the **Publish NuGet tool** workflow whenever a `v*` tag is pushed. To build the same package locally:
+
+```bash
+dotnet pack sports-mcp.csproj -c Release -o dist
+```
+
 ### Testing
 
 The project includes a comprehensive unit test suite in the `sports-mcp.Tests` project. Tests are written using [xUnit](https://xunit.net/) and cover all major components of the server.
@@ -449,6 +490,7 @@ dotnet test --verbosity normal
 
 The test suite covers:
 
+- **Configuration options** (`Options/SportsApiOptionsTests.cs`): Pins the built-in default ESPN base URL and confirms an empty value fails validation.
 - **Sports & League enums** (`Models/SportsExtensionsTests.cs`, `Models/LeaguesExtensionsTests.cs`): Verifies every `Sports` and `Leagues` enum value maps to the correct ESPN API path segment.
 - **Scoreboard DTO parsing** (`Models/ScoreboardDtoTests.cs`): Validates JSON-to-DTO deserialization for all data classes including league info, game status, venue details, team competitors, game events, and full scoreboard responses. Edge cases such as missing optional fields, empty event lists, and international venues are tested.
 - **Scoreboard detail level** (`Models/ScoreboardDetailTests.cs`): Pins the `Summary` and `Full` values that clients pass for the `detail` parameter, with `Summary` as the default.
@@ -475,6 +517,8 @@ sports-mcp.Tests/
 │   ├── ScoreboardDetailTests.cs   # ScoreboardDetail enum tests
 │   ├── ScoreboardDtoTests.cs      # DTO JSON parsing tests
 │   └── SportsExtensionsTests.cs   # Sport enum mapping tests
+├── Options/
+│   └── SportsApiOptionsTests.cs   # Configuration default tests
 └── Tools/
     └── SportsScoreboardToolTests.cs  # GetScoreboard tool tests
 ```
@@ -571,7 +615,7 @@ This error can occur if the API response structure changes or contains unexpecte
 
 1. Verify the path in your MCP client configuration is correct
 2. Ensure .NET 11 SDK is installed and in your PATH
-3. Check that `appsettings.json` exists and is properly configured
+3. If you override the default endpoint, check that `appsettings.json` or `SportsApi__BaseUrl` is set correctly (no configuration file is required otherwise)
 4. Restart your MCP client after configuration changes
 5. Check client logs for startup errors
 

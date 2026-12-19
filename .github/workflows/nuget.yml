@@ -1,0 +1,49 @@
+name: Publish NuGet tool
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack-and-publish:
+    name: Pack and publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="0.0.0-ci${GITHUB_RUN_NUMBER}"
+            echo "Not building from a tag; packing ${version} without publishing."
+          fi
+          dotnet pack sports-mcp.csproj -c Release -p:Version="$version" -o dist
+          ls -la dist
+
+      - name: Publish to NuGet.org
+        if: startsWith(github.ref, 'refs/tags/')
+        run: dotnet nuget push "dist/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Smoke test the installed tool
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet tool install sports-mcp --tool-path ./tools --add-source ./dist
+          ( echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci-smoke","version":"0.0.0"}}}'; sleep 10 ) | timeout 60 ./tools/sports-mcp > response.jsonl || true
+          grep -q '"jsonrpc"' response.jsonl
+          echo "Installed tool answered the MCP initialize handshake."

@@ -8,6 +8,19 @@
     <Nullable>enable</Nullable>
     <UserSecretsId>sports-mcp-api</UserSecretsId>
     <DefaultItemExcludes>$(DefaultItemExcludes);sports-mcp.Tests/**</DefaultItemExcludes>
+
+    <!-- .NET tool packaging: enables a one-line dotnet CLI install of this MCP server -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>sports-mcp</ToolCommandName>
+    <PackageId>sports-mcp</PackageId>
+    <Authors>justinmstuart</Authors>
+    <Description>MCP server that lets AI assistants fetch live sports scores, schedules, and results from ESPN.</Description>
+    <PackageTags>mcp;model-context-protocol;sports;espn;scores;ai;dotnet</PackageTags>
+    <PackageProjectUrl>https://github.com/justinmstuart/sports-mcp</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/justinmstuart/sports-mcp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,6 +45,10 @@
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
