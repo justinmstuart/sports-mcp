@@ -165,6 +165,20 @@ public static class TeamCompetitorDtoExtensions
                 Color = JsonElementReadHelpers.GetString(team.Value, "color")
             };
         }
+        else
+        {
+            // Individual sports (golf, racing, tennis) serve an athlete object instead of a team.
+            // Map the athlete name into the team fields so competitor names still appear.
+            var athlete = JsonElementReadHelpers.GetObject(competitor, "athlete");
+            if (athlete is not null)
+            {
+                competitorDto.Team = new TeamDto
+                {
+                    DisplayName = JsonElementReadHelpers.GetString(athlete.Value, "displayName"),
+                    Abbreviation = JsonElementReadHelpers.GetString(athlete.Value, "shortName")
+                };
+            }
+        }
 
         foreach (var record in JsonElementReadHelpers.EnumerateArray(competitor, "records"))
         {
