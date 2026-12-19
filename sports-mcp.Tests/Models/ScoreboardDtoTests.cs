@@ -673,11 +673,44 @@ public class ScoreboardDtoTests
         Assert.Equal("Pierluigi Basile", result.Competitors[0].Team.DisplayName);
         Assert.Equal("Moise Kouame", result.Competitors[1].Team.DisplayName);
         Assert.Equal("Learner Tien", result.Competitors[2].Team.DisplayName);
-        // Status and venue come from the first grouped competition, like the
-        // single-competition shape.
-        Assert.True(result.Status.Type.Completed);
-        Assert.Equal("Final", result.Status.Type.Detail);
+        // The event-level status describes the tournament; the first match's
+        // final status must not mark an in-progress event as completed.
+        Assert.False(result.Status.Type.Completed);
+        Assert.Equal("in", result.Status.Type.State);
+        Assert.Equal(string.Empty, result.Status.Type.Detail);
         Assert.Equal("Reggio Calabria, Italy", result.Venue!.FullName);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_GroupedEventWithoutTopLevelStatus_FallsBackToFirstCompetitionStatus()
+    {
+        var json = """
+            {
+              "id": "4:3",
+              "date": "2026-12-18T00:00Z",
+              "groupings": [
+                {
+                  "competitions": [
+                    {
+                      "status": {
+                        "period": 5,
+                        "type": { "id": "3", "state": "post", "completed": true, "detail": "Final" }
+                      },
+                      "competitors": [
+                        { "id": "269", "athlete": { "displayName": "Pierluigi Basile" } }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.True(result.Status.Type.Completed);
+        Assert.Equal("post", result.Status.Type.State);
+        Assert.Equal("Final", result.Status.Type.Detail);
     }
 
     [Fact]

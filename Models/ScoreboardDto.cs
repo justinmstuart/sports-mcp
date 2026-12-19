@@ -114,7 +114,12 @@ public static class GameEventDtoExtensions
         {
             var firstCompetition = competitions[0];
 
-            var status = JsonElementReadHelpers.GetObject(firstCompetition, "status");
+            // Grouped events (tennis tournaments) carry event-level status; a single
+            // match's final status must not mark the whole event as completed.
+            var status = directCompetition is not null
+                ? JsonElementReadHelpers.GetObject(firstCompetition, "status")
+                : JsonElementReadHelpers.GetObject(eventElement, "status")
+                    ?? JsonElementReadHelpers.GetObject(firstCompetition, "status");
             if (status is not null)
             {
                 gameEvent.Status = GameStatusDtoExtensions.FromJsonElement(status.Value);
