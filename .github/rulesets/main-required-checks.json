@@ -12,7 +12,7 @@
     {
       "type": "required_status_checks",
       "parameters": {
-        "strict": false,
+        "strict_required_status_checks_policy": false,
         "required_status_checks": [
           { "context": "build-and-test" },
           { "context": "owner-review-gate" }
