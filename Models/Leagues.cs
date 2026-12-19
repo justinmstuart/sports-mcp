@@ -29,6 +29,11 @@ public enum Leagues
 
 public static class LeaguesExtensions
 {
+    /// <summary>
+    /// League names the get_scoreboard tool accepts, comma-separated.
+    /// </summary>
+    public static string AllowedValues { get; } = string.Join(", ", Enum.GetNames<Leagues>());
+
     public static string ToLeagueString(this Leagues league)
     {
         switch (league)
@@ -82,5 +87,42 @@ public static class LeaguesExtensions
             default:
                 return "unknown";
         }
+    }
+
+    public static bool TryParse(string? value, out Leagues league)
+    {
+        return StrictEnumParsing.TryParse(value, out league);
+    }
+
+    /// <summary>
+    /// The sport a league belongs to, used to reject mismatched sport and
+    /// league arguments before they reach ESPN.
+    /// </summary>
+    public static Sports GetSport(this Leagues league)
+    {
+        return league switch
+        {
+            Leagues.NFL or Leagues.CollegeFootball => Sports.Football,
+            Leagues.NBA or Leagues.WNBA or Leagues.MenCollegeBasketball or Leagues.WomenCollegeBasketball => Sports.Basketball,
+            Leagues.MLB or Leagues.MenCollegeBaseball => Sports.Baseball,
+            Leagues.EPL or Leagues.MLS or Leagues.UEFAEuropaLeague or Leagues.UEFAChampionsLeague => Sports.Soccer,
+            Leagues.NHL or Leagues.MenCollegeHockey or Leagues.WomenCollegeHockey => Sports.Hockey,
+            Leagues.PGA or Leagues.LPGA or Leagues.EuropeanTour => Sports.Golf,
+            Leagues.NASCAR or Leagues.IndyCar or Leagues.F1 => Sports.Racing,
+            Leagues.ATP or Leagues.WTA => Sports.Tennis,
+            _ => throw new ArgumentOutOfRangeException(nameof(league), league, null),
+        };
+    }
+
+    /// <summary>
+    /// Comma-separated league names for one sport, for error messages.
+    /// </summary>
+    public static string NamesFor(Sports sport)
+    {
+        var names = Enum.GetValues<Leagues>()
+            .Where(league => league.GetSport() == sport)
+            .Select(league => league.ToString());
+
+        return string.Join(", ", names);
     }
 }

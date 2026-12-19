@@ -593,6 +593,176 @@ public class ScoreboardDtoTests
         Assert.Equal("pre", result.Status.Type.State);
     }
 
+    [Fact]
+    public void GameEventDtoFromJsonElement_ParsesTennisGroupings()
+    {
+        // Tennis events carry no competitions array; matches are nested under
+        // events[].groupings[].competitions[]. Shape captured from the live
+        // sports/tennis/atp/scoreboard (example-data/tennis-atp-scoreboard.json).
+        var json = """
+            {
+              "id": "4:2",
+              "uid": "s:20~l:3~e:4",
+              "date": "2026-12-18T00:00Z",
+              "endDate": "2026-12-23T00:00Z",
+              "name": "Citta di Reggio Calabria",
+              "shortName": "Reggio Calabria",
+              "season": { "year": 2026, "type": 1 },
+              "status": { "type": { "id": "1", "state": "in" } },
+              "groupings": [
+                {
+                  "grouping": { "displayName": "Group Stage" },
+                  "competitions": [
+                    {
+                      "id": "400890749",
+                      "date": "2026-12-18T10:00Z",
+                      "status": {
+                        "period": 5,
+                        "type": {
+                          "id": "3",
+                          "name": "STATUS_FINAL",
+                          "state": "post",
+                          "completed": true,
+                          "detail": "Final",
+                          "shortDetail": "Final"
+                        }
+                      },
+                      "venue": { "fullName": "Reggio Calabria, Italy", "court": "Centre Court" },
+                      "competitors": [
+                        {
+                          "id": "269",
+                          "homeAway": "home",
+                          "winner": false,
+                          "athlete": { "displayName": "Pierluigi Basile", "shortName": "P. Basile" }
+                        },
+                        {
+                          "id": "940",
+                          "homeAway": "away",
+                          "winner": true,
+                          "athlete": { "displayName": "Moise Kouame", "shortName": "M. Kouame" }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "400890750",
+                      "date": "2026-12-18T12:00Z",
+                      "status": {
+                        "period": 3,
+                        "type": { "id": "2", "state": "in", "completed": false }
+                      },
+                      "competitors": [
+                        {
+                          "id": "311",
+                          "winner": true,
+                          "athlete": { "displayName": "Learner Tien", "shortName": "L. Tien" }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal("4:2", result.Id);
+        Assert.Equal("Reggio Calabria", result.ShortName);
+        // Every grouped match is flattened into the event's competitors, in order.
+        Assert.Equal(3, result.Competitors.Count);
+        Assert.Equal("Pierluigi Basile", result.Competitors[0].Team.DisplayName);
+        Assert.Equal("Moise Kouame", result.Competitors[1].Team.DisplayName);
+        Assert.Equal("Learner Tien", result.Competitors[2].Team.DisplayName);
+        // The event-level status describes the tournament; the first match's
+        // final status must not mark an in-progress event as completed.
+        Assert.False(result.Status.Type.Completed);
+        Assert.Equal("in", result.Status.Type.State);
+        Assert.Equal(string.Empty, result.Status.Type.Detail);
+        Assert.Equal("Reggio Calabria, Italy", result.Venue!.FullName);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_GroupedEventWithoutTopLevelStatus_FallsBackToFirstCompetitionStatus()
+    {
+        var json = """
+            {
+              "id": "4:3",
+              "date": "2026-12-18T00:00Z",
+              "groupings": [
+                {
+                  "competitions": [
+                    {
+                      "status": {
+                        "period": 5,
+                        "type": { "id": "3", "state": "post", "completed": true, "detail": "Final" }
+                      },
+                      "competitors": [
+                        { "id": "269", "athlete": { "displayName": "Pierluigi Basile" } }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.True(result.Status.Type.Completed);
+        Assert.Equal("post", result.Status.Type.State);
+        Assert.Equal("Final", result.Status.Type.Detail);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_PrefersDirectCompetitionsOverGroupings()
+    {
+        var json = """
+            {
+              "id": "1",
+              "date": "2026-12-18T00:00Z",
+              "competitions": [
+                {
+                  "status": { "type": { "state": "pre" } },
+                  "competitors": [
+                    { "id": "10", "team": { "displayName": "Example United" } }
+                  ]
+                }
+              ],
+              "groupings": [
+                {
+                  "competitions": [
+                    { "competitors": [ { "id": "20", "athlete": { "displayName": "Extra Player" } } ] }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        // The direct competitions array wins; groupings are ignored when both exist.
+        Assert.Single(result.Competitors);
+        Assert.Equal("Example United", result.Competitors[0].Team.DisplayName);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_GroupingsWithoutCompetitions_LeavesEventEmpty()
+    {
+        var json = """
+            {
+              "id": "2",
+              "date": "2026-12-18T00:00Z",
+              "groupings": [ { "grouping": { "displayName": "Main Draw" } } ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Empty(result.Competitors);
+        Assert.Null(result.Venue);
+        Assert.Equal(string.Empty, result.Status.Type.State);
+    }
+
     // ── ScoreboardResponseDtoExtensions ────────────────────────────────────
 
     [Fact]

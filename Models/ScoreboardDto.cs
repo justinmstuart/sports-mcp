@@ -94,24 +94,49 @@ public static class GameEventDtoExtensions
             gameEvent.Week = new WeekDto { Number = JsonElementReadHelpers.GetInt32(week.Value, "number") };
         }
 
-        var competition = JsonElementReadHelpers.GetFirstArrayItem(eventElement, "competitions");
-        if (competition is not null)
+        // Team sports put a single competition array on the event. Tennis instead nests
+        // its matches under groupings, so fall back to flattening those competitions.
+        var directCompetition = JsonElementReadHelpers.GetFirstArrayItem(eventElement, "competitions");
+        var competitions = new List<JsonElement>();
+        if (directCompetition is not null)
         {
-            var status = JsonElementReadHelpers.GetObject(competition.Value, "status");
+            competitions.Add(directCompetition.Value);
+        }
+        else
+        {
+            foreach (var grouping in JsonElementReadHelpers.EnumerateArray(eventElement, "groupings"))
+            {
+                competitions.AddRange(JsonElementReadHelpers.EnumerateArray(grouping, "competitions"));
+            }
+        }
+
+        if (competitions.Count > 0)
+        {
+            var firstCompetition = competitions[0];
+
+            // Grouped events (tennis tournaments) carry event-level status; a single
+            // match's final status must not mark the whole event as completed.
+            var status = directCompetition is not null
+                ? JsonElementReadHelpers.GetObject(firstCompetition, "status")
+                : JsonElementReadHelpers.GetObject(eventElement, "status")
+                    ?? JsonElementReadHelpers.GetObject(firstCompetition, "status");
             if (status is not null)
             {
                 gameEvent.Status = GameStatusDtoExtensions.FromJsonElement(status.Value);
             }
 
-            var venue = JsonElementReadHelpers.GetObject(competition.Value, "venue");
+            var venue = JsonElementReadHelpers.GetObject(firstCompetition, "venue");
             if (venue is not null)
             {
                 gameEvent.Venue = VenueDtoExtensions.FromJsonElement(venue.Value);
             }
 
-            foreach (var competitor in JsonElementReadHelpers.EnumerateArray(competition.Value, "competitors"))
+            foreach (var competition in competitions)
             {
-                gameEvent.Competitors.Add(TeamCompetitorDtoExtensions.FromJsonElement(competitor));
+                foreach (var competitor in JsonElementReadHelpers.EnumerateArray(competition, "competitors"))
+                {
+                    gameEvent.Competitors.Add(TeamCompetitorDtoExtensions.FromJsonElement(competitor));
+                }
             }
         }
 
