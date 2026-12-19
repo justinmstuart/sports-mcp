@@ -1,0 +1,23 @@
+{
+  "name": "Require CI and owner review on main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["~DEFAULT_BRANCH"],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict": false,
+        "required_status_checks": [
+          { "context": "build-and-test" },
+          { "context": "owner-review-gate" }
+        ]
+      }
+    }
+  ]
+}
