@@ -488,3 +488,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local debug response dumps
+debug-response.json
+example-response.json
