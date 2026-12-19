@@ -6,11 +6,30 @@
 
 A Model Context Protocol (MCP) server that provides real-time sports scores, schedules, and game information from ESPN's sports API. This server enables AI assistants to answer questions about game results, schedules, team performance, and sports outcomes across professional and college leagues.
 
+## Table of Contents
+
+- [Features](#features)
+- [Important Notice](#️-important-notice)
+- [Demo](#demo)
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Available Tools](#available-tools)
+- [Supported Sports \& Leagues](#supported-sports--leagues)
+- [Configuration](#configuration)
+- [Development](#development)
+- [Response Format](#response-format)
+- [Troubleshooting](#troubleshooting)
+- [Data Source](#data-source)
+- [License](#license)
+- [Contributing](#contributing)
+- [Acknowledgments](#acknowledgments)
+
 ## Features
 
 - 🏀 **Live Scores & Results**: Get real-time scores and final results for games
 - 📅 **Schedule Information**: View upcoming games and past game results
-- 🏆 **Comprehensive League Coverage**: Support for 27+ sports leagues
+- 🏆 **Comprehensive League Coverage**: Support for 23 professional and college leagues
 - 📊 **Detailed Game Data**: Team stats, venue information, broadcast details, and more
 - 🔧 **MCP Compatible**: Works with any MCP-compatible AI assistant
 
@@ -475,8 +494,10 @@ sports-mcp/
 │   ├── ScoreboardJson.cs     # Tool result serialization
 │   └── SportsScoreboardTool.cs
 ├── Program.cs          # Application entry point
-└── appsettings.json    # Configuration file
+└── appsettings.example.json # Example configuration (copy to appsettings.json)
 ```
+
+`appsettings.json` is created locally from `appsettings.example.json` and is gitignored.
 
 ## Response Format
 
