@@ -21,7 +21,9 @@ This file records the repo "About" metadata used for the Tiny Tool Town submissi
 
 ## Social preview
 
-The social preview card (issue #33) is tracked at [docs/social-preview.svg](../docs/social-preview.svg), since the uploaded image is a repository setting that is not stored in git. GitHub does not accept SVG directly: convert it to a 1280x640 PNG (open the SVG in a browser at full size and screenshot it, or use any SVG-to-PNG converter), then upload the PNG under **Settings → Social preview**.
+The social preview card (issue #33) is tracked at [docs/social-preview.svg](../docs/social-preview.svg), since the uploaded image is a repository setting that is not stored in git. GitHub does not accept SVG directly: render it to a 1280x640 PNG (for example with headless Chrome: `chrome --headless --window-size=1280,640 --screenshot=social-preview.png docs/social-preview.svg`), then upload the PNG under **Settings → Social preview**.
+
+Keep all content within x=150..1130 of the 1280x640 canvas: GitHub's settings preview box is 516x320 (about 1.61:1) and center-crops a 2:1 image, hiding roughly x<124 and x>1156. The current PNG was generated and uploaded from this SVG on 2026-12-19.
 
 ## Reapply with GitHub CLI
 
