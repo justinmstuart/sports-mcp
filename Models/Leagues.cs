@@ -91,13 +91,7 @@ public static class LeaguesExtensions
 
     public static bool TryParse(string? value, out Leagues league)
     {
-        // The letter check rejects bare numbers such as "5", which otherwise
-        // bind to the enum value with that underlying integer.
-        league = default;
-        return value is not null
-            && value.Any(char.IsLetter)
-            && Enum.TryParse(value, ignoreCase: true, out league)
-            && Enum.IsDefined(league);
+        return StrictEnumParsing.TryParse(value, out league);
     }
 
     /// <summary>

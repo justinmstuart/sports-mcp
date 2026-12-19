@@ -804,6 +804,8 @@ public class SportsScoreboardToolTests
     [Theory]
     [InlineData("yesterday")]
     [InlineData("25/01/2026")]
+    [InlineData("01/25/2026")]
+    [InlineData("2026-12-18T10:00:00Z")]
     public async Task GetScoreboard_InvalidDate_ReturnsSpecificError(string date)
     {
         using var client = CreateHttpClient(ValidNbaScoreboardJson);
@@ -817,19 +819,36 @@ public class SportsScoreboardToolTests
         Assert.Contains("YYYYMMDD", error);
     }
 
-    [Fact]
-    public async Task GetScoreboard_InvalidDetail_ReturnsSpecificError()
+    [Theory]
+    [InlineData("everything")]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("Summary, Full")]
+    public async Task GetScoreboard_InvalidDetail_ReturnsSpecificError(string detail)
     {
         using var client = CreateHttpClient(ValidNbaScoreboardJson);
         var options = CreateOptions();
 
-        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA", detail: "everything");
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Basketball", "NBA", detail: detail);
 
         using var json = JsonDocument.Parse(result);
         var error = json.RootElement.GetProperty("error").GetString();
-        Assert.StartsWith("Invalid value for 'detail': 'everything'.", error);
+        Assert.StartsWith($"Invalid value for 'detail': '{detail}'.", error);
         Assert.Contains("Summary", error);
         Assert.Contains("Full", error);
+    }
+
+    [Fact]
+    public async Task GetScoreboard_CommaSeparatedSport_ReturnsSpecificError()
+    {
+        using var client = CreateHttpClient(ValidNbaScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, "Golf, Racing", "PGA");
+
+        using var json = JsonDocument.Parse(result);
+        var error = json.RootElement.GetProperty("error").GetString();
+        Assert.StartsWith("Invalid value for 'sport': 'Golf, Racing'.", error);
     }
 
     [Fact]

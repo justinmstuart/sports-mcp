@@ -39,6 +39,10 @@ public class SportsExtensionsTests
     [InlineData("Cricket", false)]
     [InlineData("", false)]
     [InlineData("5", false)]
+    [InlineData("0", false)]
+    [InlineData("Golf, Racing", false)]
+    [InlineData("Football, Basketball", false)]
+    [InlineData(" Football ", true)]
     [InlineData(null, false)]
     public void TryParse_AcceptsEnumNamesCaseInsensitively(string? value, bool expected)
     {

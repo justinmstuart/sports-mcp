@@ -61,7 +61,7 @@ public static class SportsScoreboardTool
 
         var detailValue = ScoreboardDetail.Summary;
         if (!string.IsNullOrWhiteSpace(detail)
-            && (!Enum.TryParse(detail, ignoreCase: true, out detailValue) || !Enum.IsDefined(detailValue)))
+            && !StrictEnumParsing.TryParse(detail, out detailValue))
         {
             return Error($"Invalid value for 'detail': '{detail}'. Allowed values (case-insensitive): {string.Join(", ", Enum.GetNames<ScoreboardDetail>())}.");
         }
@@ -108,9 +108,8 @@ public static class SportsScoreboardTool
 
     private static bool TryParseDate(string value, out DateTime date)
     {
-        const DateTimeStyles styles = DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
+        const DateTimeStyles styles = DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
 
-        return DateTime.TryParseExact(value, new[] { "yyyyMMdd", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, styles, out date)
-            || DateTime.TryParse(value, CultureInfo.InvariantCulture, styles, out date);
+        return DateTime.TryParseExact(value.Trim(), new[] { "yyyyMMdd", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, styles, out date);
     }
 }

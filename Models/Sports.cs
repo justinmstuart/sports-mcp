@@ -46,12 +46,6 @@ public static class SportsExtensions
 
     public static bool TryParse(string? value, out Sports sport)
     {
-        // The letter check rejects bare numbers such as "5", which otherwise
-        // bind to the enum value with that underlying integer.
-        sport = default;
-        return value is not null
-            && value.Any(char.IsLetter)
-            && Enum.TryParse(value, ignoreCase: true, out sport)
-            && Enum.IsDefined(sport);
+        return StrictEnumParsing.TryParse(value, out sport);
     }
 }

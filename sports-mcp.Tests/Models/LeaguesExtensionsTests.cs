@@ -54,6 +54,10 @@ public class LeaguesExtensionsTests
     [InlineData("NCAA", false)]
     [InlineData("", false)]
     [InlineData("10", false)]
+    [InlineData("0", false)]
+    [InlineData("NBA, WNBA", false)]
+    [InlineData("NFL, CollegeFootball", false)]
+    [InlineData(" NBA ", true)]
     [InlineData(null, false)]
     public void TryParse_AcceptsEnumNamesCaseInsensitively(string? value, bool expected)
     {
