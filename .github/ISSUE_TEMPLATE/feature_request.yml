@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest a new sport, league, tool, or behavior change.
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What do you want to do that sports-mcp does not support today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: A new sport or league, a new tool, different response fields, better errors, etc.
+    validations:
+      required: true
+  - type: textarea
+    id: expected-result
+    attributes:
+      label: Example request and expected result
+      description: If this changes data or response shape, show a sample question and the JSON you would want back.
+      render: json
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+    validations:
+      required: false
