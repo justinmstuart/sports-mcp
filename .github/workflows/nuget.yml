@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      publish_version:
+        description: "Version to publish from this branch (e.g. 1.0.1). Leave empty to only pack a CI build."
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -13,6 +18,9 @@ jobs:
   pack-and-publish:
     name: Pack and publish
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
 
@@ -21,25 +29,38 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      - name: Pack
+      - name: Determine version
+        id: version
         shell: bash
+        env:
+          PUBLISH_VERSION: ${{ inputs.publish_version }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             version="${GITHUB_REF_NAME#v}"
+            publish=true
+          elif [[ -n "${PUBLISH_VERSION:-}" ]]; then
+            version="${PUBLISH_VERSION#v}"
+            publish=true
           else
             version="0.0.0-ci${GITHUB_RUN_NUMBER}"
-            echo "Not building from a tag; packing ${version} without publishing."
+            publish=false
           fi
-          dotnet pack sports-mcp.csproj -c Release -p:Version="$version" -o dist
+          echo "Packing ${version} (publish=${publish})"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "publish=${publish}" >> "$GITHUB_OUTPUT"
+
+      - name: Pack
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          dotnet pack sports-mcp.csproj -c Release -p:Version="$VERSION" -o dist
           ls -la dist
 
-      - name: Publish to NuGet.org
-        if: startsWith(github.ref, 'refs/tags/')
-        run: dotnet nuget push "dist/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
-
-      - name: Smoke test the installed tool
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Smoke test the packed tool
+        if: steps.version.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -47,3 +68,14 @@ jobs:
           ( echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci-smoke","version":"0.0.0"}}}'; sleep 10 ) | timeout 60 ./tools/sports-mcp > response.jsonl || true
           grep -q '"jsonrpc"' response.jsonl
           echo "Installed tool answered the MCP initialize handshake."
+
+      - name: NuGet login (OIDC to short-lived API key)
+        if: steps.version.outputs.publish == 'true'
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: justinmstuart
+
+      - name: Publish to NuGet.org
+        if: steps.version.outputs.publish == 'true'
+        run: dotnet nuget push "dist/*.nupkg" --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate

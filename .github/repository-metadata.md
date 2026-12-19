@@ -38,6 +38,28 @@ gh repo edit justinmstuart/sports-mcp \
   --add-topic ai
 ```
 
+## NuGet trusted publishing
+
+The `sports-mcp` package is published with NuGet **Trusted Publishing** (GitHub Actions OIDC), so no NuGet API key is stored in the repository. [nuget.yml](workflows/nuget.yml) requests a short-lived GitHub OIDC token (`id-token: write`), exchanges it for a temporary NuGet API key via `NuGet/login@v1`, and pushes the package. nuget.org settings are not stored in git, so the policy is recorded here.
+
+Policy (nuget.org → **Trusted Publishing**, owner `justinmstuart`):
+
+- **Policy name:** `sports-mcp GitHub Actions`
+- **Package owner:** `justinmstuart`
+- **Publisher:** GitHub Actions
+- **Repository owner:** `justinmstuart`
+- **Repository:** `sports-mcp`
+- **Workflow file:** `nuget.yml` (file name only)
+- **Environment:** empty
+- **Scopes:** Push new packages and package versions
+- **Glob patterns and packages:** `sports-mcp`
+
+To recreate the policy: sign in at <https://www.nuget.org/account/trustedpublishing>, choose **Create**, and enter the values above. To publish an existing version from `main` without a new tag:
+
+```bash
+gh workflow run nuget.yml --ref main -f publish_version=1.0.1
+```
+
 ## Branch protection
 
 `main` requires the CI and owner-review checks before a pull request can merge. GitHub rulesets are not stored in git, so the definition lives in [rulesets/main-required-checks.json](rulesets/main-required-checks.json) as the tracked source of truth.
