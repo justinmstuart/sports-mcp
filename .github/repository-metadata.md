@@ -37,3 +37,24 @@ gh repo edit justinmstuart/sports-mcp \
   --add-topic scores \
   --add-topic ai
 ```
+
+## Branch protection
+
+`main` requires the CI and owner-review checks before a pull request can merge. GitHub rulesets are not stored in git, so the definition lives in [rulesets/main-required-checks.json](rulesets/main-required-checks.json) as the tracked source of truth.
+
+Required status checks (these are the workflow job names):
+
+- `build-and-test` from [ci.yml](workflows/ci.yml)
+- `owner-review-gate` from [require-owner-review.yml](workflows/require-owner-review.yml)
+
+Reapply with GitHub CLI:
+
+```bash
+gh api -X POST repos/justinmstuart/sports-mcp/rulesets --input .github/rulesets/main-required-checks.json
+```
+
+Notes:
+
+- `owner-review-gate` is required so external pull requests cannot merge until an approved review from `justinmstuart` exists. For the owner's own pull requests the check passes automatically.
+- If a workflow job is renamed, update the ruleset contexts to match, or the renamed check will never satisfy the rule.
+- Dependabot (`.github/dependabot.yml`) keeps GitHub Actions versions current so the required checks keep running on supported action versions.
