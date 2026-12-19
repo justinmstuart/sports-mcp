@@ -46,7 +46,7 @@ This is an unofficial tool built for educational and personal use.
 
 ## Demo
 
-![Terminal demo asking "What were the NBA scores last night?" and showing trimmed real `get_scoreboard` output](docs/demo.png)
+<img src="docs/demo.png" alt="Terminal demo: an MCP client asks 'What were the NBA scores last night?' and the get_scoreboard tool returns trimmed results, including the Wizards at Celtics and Clippers at Hornets final scores." width="720">
 
 *Terminal demo using real `get_scoreboard` output (default summary detail) from the MCP server, formatted and trimmed for readability. The tool itself returns compact JSON.*
 
