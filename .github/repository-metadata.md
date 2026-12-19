@@ -19,6 +19,10 @@ This file records the repo "About" metadata used for the Tiny Tool Town submissi
 - `scores`
 - `ai`
 
+## Social preview
+
+The social preview card (issue #33) is tracked at [docs/social-preview.svg](../docs/social-preview.svg), since the uploaded image is a repository setting that is not stored in git. GitHub does not accept SVG directly: convert it to a 1280x640 PNG (open the SVG in a browser at full size and screenshot it, or use any SVG-to-PNG converter), then upload the PNG under **Settings → Social preview**.
+
 ## Reapply with GitHub CLI
 
 ```bash
