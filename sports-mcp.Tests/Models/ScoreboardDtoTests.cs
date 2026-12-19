@@ -302,6 +302,78 @@ public class ScoreboardDtoTests
         Assert.Empty(result.Records);
     }
 
+    [Fact]
+    public void TeamCompetitorDtoFromJsonElement_ParsesAthleteBasedCompetitor()
+    {
+        // Golf, racing, and tennis competitors carry an athlete object instead of a team.
+        // Shape captured from sports/golf/pga/scoreboard (example-data/golf-pga-scoreboard.json).
+        var json = """
+            {
+              "id": "4777",
+              "order": 1,
+              "score": "-14",
+              "linescores": [
+                { "value": 68.0, "displayValue": "-2", "period": 1 }
+              ],
+              "athlete": {
+                "displayName": "Rico Hoey",
+                "fullName": "Rico Hoey",
+                "shortName": "R. Hoey",
+                "flag": {
+                  "alt": "USA",
+                  "href": "https://a.espncdn.com/i/flags/usa.svg"
+                }
+              }
+            }
+            """;
+
+        var result = TeamCompetitorDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal("4777", result.Id);
+        Assert.Equal("-14", result.Score);
+        Assert.Equal("Rico Hoey", result.Team.DisplayName);
+        Assert.Equal("R. Hoey", result.Team.Abbreviation);
+        Assert.Equal(string.Empty, result.Team.Id);
+        Assert.Equal(string.Empty, result.Team.Logo);
+        Assert.Equal(string.Empty, result.Team.Color);
+    }
+
+    [Fact]
+    public void TeamCompetitorDtoFromJsonElement_AthleteWithoutShortName_LeavesAbbreviationEmpty()
+    {
+        var json = """
+            {
+              "id": "213",
+              "athlete": {
+                "displayName": "Max Verstappen",
+                "fullName": "Max Verstappen"
+              }
+            }
+            """;
+
+        var result = TeamCompetitorDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal("Max Verstappen", result.Team.DisplayName);
+        Assert.Equal(string.Empty, result.Team.Abbreviation);
+    }
+
+    [Fact]
+    public void TeamCompetitorDtoFromJsonElement_WithoutTeamOrAthlete_LeavesTeamDefaults()
+    {
+        var json = """
+            {
+              "id": "999",
+              "homeAway": "home"
+            }
+            """;
+
+        var result = TeamCompetitorDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal(string.Empty, result.Team.DisplayName);
+        Assert.Equal(string.Empty, result.Team.Abbreviation);
+        Assert.Equal(string.Empty, result.Team.Id);
+    }
+
     // ── GameEventDtoExtensions ──────────────────────────────────────────────
 
     [Fact]

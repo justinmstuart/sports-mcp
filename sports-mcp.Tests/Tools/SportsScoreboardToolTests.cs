@@ -145,6 +145,66 @@ public class SportsScoreboardToolTests
         }
         """;
 
+    private static readonly string GolfScoreboardJson = """
+        {
+          "leagues": [
+            {
+              "id": "200",
+              "name": "PGA Tour",
+              "abbreviation": "PGA",
+              "slug": "pga"
+            }
+          ],
+          "events": [
+            {
+              "id": "401544023",
+              "name": "The RSM Classic",
+              "shortName": "RSM Classic",
+              "date": "2026-12-18T12:00:00Z",
+              "season": { "year": 2027, "type": 1 },
+              "competitions": [
+                {
+                  "status": {
+                    "period": 4,
+                    "type": {
+                      "id": "3",
+                      "name": "STATUS_FINAL",
+                      "state": "post",
+                      "completed": true,
+                      "description": "Final",
+                      "detail": "Final",
+                      "shortDetail": "Complete"
+                    }
+                  },
+                  "competitors": [
+                    {
+                      "id": "4777",
+                      "order": 1,
+                      "score": "-14",
+                      "athlete": {
+                        "displayName": "Rico Hoey",
+                        "fullName": "Rico Hoey",
+                        "shortName": "R. Hoey"
+                      }
+                    },
+                    {
+                      "id": "9214",
+                      "order": 2,
+                      "score": "-13",
+                      "athlete": {
+                        "displayName": "Jeeno Thitikul",
+                        "fullName": "Jeeno Thitikul",
+                        "shortName": "J. Thitikul"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+        """;
+
     private static HttpClient CreateHttpClient(string responseBody, HttpStatusCode statusCode = HttpStatusCode.OK, string? baseUrl = null)
     {
         var handler = new MockHttpMessageHandler(responseBody, statusCode);
@@ -312,6 +372,31 @@ public class SportsScoreboardToolTests
 
         Assert.NotNull(capturedUrl);
         Assert.Contains("sports/soccer/uefa.europa/scoreboard", capturedUrl);
+    }
+
+    [Fact]
+    public async Task GetScoreboard_GolfResponse_ReturnsAthleteNamesAsTeamDisplayNames()
+    {
+        // Golf competitors are athlete-based (no team object); without the athlete
+        // fallback the leaderboard serializes with scores but no names.
+        using var client = CreateHttpClient(GolfScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Golf, Leagues.PGA);
+
+        using var json = JsonDocument.Parse(result);
+        var competitors = json.RootElement.GetProperty("Events")[0].GetProperty("Competitors");
+        Assert.Equal(2, competitors.GetArrayLength());
+
+        var leader = competitors[0];
+        Assert.Equal("-14", leader.GetProperty("Score").GetString());
+        var team = leader.GetProperty("Team");
+        Assert.Equal("Rico Hoey", team.GetProperty("DisplayName").GetString());
+        Assert.Equal("R. Hoey", team.GetProperty("Abbreviation").GetString());
+
+        var runnerUp = competitors[1];
+        Assert.Equal("-13", runnerUp.GetProperty("Score").GetString());
+        Assert.Equal("Jeeno Thitikul", runnerUp.GetProperty("Team").GetProperty("DisplayName").GetString());
     }
 
     [Fact]
