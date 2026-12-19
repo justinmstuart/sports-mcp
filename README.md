@@ -551,6 +551,8 @@ Football events also include the week, for example `"Week": { "Number": 14 }`.
 
 For individual sports (`PGA`, `LPGA`, `EuropeanTour`, `NASCAR`, `IndyCar`, `F1`), ESPN sends each competitor as an athlete rather than a team. The athlete's name is mapped into the same `Team` fields, so a golf leaderboard reads for example `"Team": { "DisplayName": "Rico Hoey", "Abbreviation": "R. Hoey" }, "Score": "-14"`.
 
+Tennis (`ATP`, `WTA`) groups its matches differently: ESPN nests them under `groupings` instead of the event's `competitions`. All matches are flattened into the event's `Competitors` list — each pair of adjacent entries is one match, so a completed round reads as a list of players with `Winner` flags and names in the `Team` fields.
+
 With `detail=Full`, the same structure also includes:
 
 - Event: `Id`, `Name` (the long form of `ShortName`), and `Season` (`Year`, `Type`, `Slug`)

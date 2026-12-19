@@ -205,6 +205,87 @@ public class SportsScoreboardToolTests
         }
         """;
 
+    private static readonly string TennisScoreboardJson = """
+        {
+          "leagues": [
+            {
+              "id": "3",
+              "name": "ATP Tour",
+              "abbreviation": "ATP",
+              "slug": "atp"
+            }
+          ],
+          "events": [
+            {
+              "id": "4:2",
+              "name": "Citta di Reggio Calabria",
+              "shortName": "Reggio Calabria",
+              "date": "2026-12-18T00:00Z",
+              "season": { "year": 2026, "type": 1 },
+              "groupings": [
+                {
+                  "grouping": { "displayName": "Group Stage" },
+                  "competitions": [
+                    {
+                      "id": "400890749",
+                      "status": {
+                        "period": 5,
+                        "type": {
+                          "id": "3",
+                          "name": "STATUS_FINAL",
+                          "state": "post",
+                          "completed": true,
+                          "description": "Final",
+                          "detail": "Final",
+                          "shortDetail": "Final"
+                        }
+                      },
+                      "competitors": [
+                        {
+                          "id": "269",
+                          "homeAway": "home",
+                          "winner": false,
+                          "athlete": {
+                            "displayName": "Pierluigi Basile",
+                            "shortName": "P. Basile"
+                          }
+                        },
+                        {
+                          "id": "940",
+                          "homeAway": "away",
+                          "winner": true,
+                          "athlete": {
+                            "displayName": "Moise Kouame",
+                            "shortName": "M. Kouame"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "400890750",
+                      "status": {
+                        "period": 3,
+                        "type": { "id": "2", "state": "in", "completed": false }
+                      },
+                      "competitors": [
+                        {
+                          "id": "311",
+                          "winner": true,
+                          "athlete": {
+                            "displayName": "Learner Tien",
+                            "shortName": "L. Tien"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+        """;
+
     private static HttpClient CreateHttpClient(string responseBody, HttpStatusCode statusCode = HttpStatusCode.OK, string? baseUrl = null)
     {
         var handler = new MockHttpMessageHandler(responseBody, statusCode);
@@ -397,6 +478,31 @@ public class SportsScoreboardToolTests
         var runnerUp = competitors[1];
         Assert.Equal("-13", runnerUp.GetProperty("Score").GetString());
         Assert.Equal("Jeeno Thitikul", runnerUp.GetProperty("Team").GetProperty("DisplayName").GetString());
+    }
+
+    [Fact]
+    public async Task GetScoreboard_TennisGroupedResponse_FlattensMatchesIntoEvent()
+    {
+        // Tennis nests matches under groupings; without the fallback the event
+        // serializes with no competitors at all.
+        using var client = CreateHttpClient(TennisScoreboardJson);
+        var options = CreateOptions();
+
+        var result = await SportsScoreboardTool.GetScoreboard(client, options, Sports.Tennis, Leagues.ATP);
+
+        using var json = JsonDocument.Parse(result);
+        var gameEvent = json.RootElement.GetProperty("Events")[0];
+        var competitors = gameEvent.GetProperty("Competitors");
+        Assert.Equal(3, competitors.GetArrayLength());
+
+        Assert.Equal("Pierluigi Basile", competitors[0].GetProperty("Team").GetProperty("DisplayName").GetString());
+        Assert.True(competitors[1].GetProperty("Winner").GetBoolean());
+        Assert.Equal("Moise Kouame", competitors[1].GetProperty("Team").GetProperty("DisplayName").GetString());
+        Assert.Equal("Learner Tien", competitors[2].GetProperty("Team").GetProperty("DisplayName").GetString());
+
+        var statusType = gameEvent.GetProperty("Status").GetProperty("Type");
+        Assert.Equal("post", statusType.GetProperty("State").GetString());
+        Assert.Equal("Final", statusType.GetProperty("Detail").GetString());
     }
 
     [Fact]
