@@ -31,4 +31,32 @@ public class SportsExtensionsTests
             Assert.NotEmpty(result);
         }
     }
+
+    [Theory]
+    [InlineData("Football", true)]
+    [InlineData("basketball", true)]
+    [InlineData("TENNIS", true)]
+    [InlineData("Cricket", false)]
+    [InlineData("", false)]
+    [InlineData("5", false)]
+    [InlineData(null, false)]
+    public void TryParse_AcceptsEnumNamesCaseInsensitively(string? value, bool expected)
+    {
+        var result = SportsExtensions.TryParse(value, out var sport);
+
+        Assert.Equal(expected, result);
+        if (expected)
+        {
+            Assert.Equal(value!.Trim().ToLowerInvariant(), sport.ToString().ToLowerInvariant());
+        }
+    }
+
+    [Fact]
+    public void AllowedValues_ListsEverySport()
+    {
+        foreach (var name in Enum.GetNames<Sports>())
+        {
+            Assert.Contains(name, SportsExtensions.AllowedValues);
+        }
+    }
 }

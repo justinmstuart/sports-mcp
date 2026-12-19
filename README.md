@@ -319,10 +319,10 @@ Retrieves sports scores, schedules, and game information.
 
 **Parameters:**
 
-- `sport` (required): The sport type (Football, Basketball, Soccer, Baseball, Hockey, Tennis, Golf, Racing)
-- `league` (required): The specific league or competition
-- `date` (optional): The date for results or schedule (ISO format: YYYY-MM-DD). Defaults to current date if omitted.
-- `detail` (optional): How much of the response to return. `Summary` (the default) covers questions like "who won", "what's the score", and "when is the next game". `Full` also returns ESPN ids, the season, team logos and colors, and the full set of status codes.
+- `sport` (required): The sport type. Allowed values (case-insensitive): Football, Basketball, Baseball, Soccer, Hockey, Golf, Racing, Tennis
+- `league` (required): The specific league or competition. Allowed values (case-insensitive): NFL, CollegeFootball, NBA, WNBA, MenCollegeBasketball, WomenCollegeBasketball, MLB, MenCollegeBaseball, EPL, MLS, UEFAEuropaLeague, UEFAChampionsLeague, NHL, MenCollegeHockey, WomenCollegeHockey, PGA, LPGA, EuropeanTour, NASCAR, IndyCar, F1, ATP, WTA. The league must belong to the requested sport.
+- `date` (optional): The date for results or schedule, as `YYYYMMDD` (e.g. `20260125`) or an ISO 8601 date (e.g. `2026-01-25`). Defaults to current date if omitted or empty.
+- `detail` (optional): How much of the response to return. Allowed values (case-insensitive): `Summary` (the default) covers questions like "who won", "what's the score", and "when is the next game". `Full` also returns ESPN ids, the season, team logos and colors, and the full set of status codes.
 
 **Returns:**
 
@@ -330,7 +330,7 @@ Compact JSON with null and default values omitted (see [Response Format](#respon
 
 - `Events`: one entry per game with the match-up, date, status, competitors (team, score, winner, home or away, records), and venue
 - `League`: the league name and abbreviation
-- An `error` object instead of a scoreboard when the ESPN request fails or times out
+- An `error` object instead of a scoreboard when an argument is invalid, the ESPN request fails, or the request times out. Argument errors name the offending parameter, its value, and the allowed values, for example: `{"error":"Invalid value for 'sport': 'Cricket'. Allowed values (case-insensitive): Football, Basketball, Baseball, Soccer, Hockey, Golf, Racing, Tennis."}`
 
 ## Supported Sports & Leagues
 
