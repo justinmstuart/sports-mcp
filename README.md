@@ -464,7 +464,15 @@ dotnet run
 
 ### Packing the .NET Tool
 
-The NuGet package is built and published by the **Publish NuGet tool** workflow whenever a `v*` tag is pushed. To build the same package locally:
+The NuGet package is built and published by the **Publish NuGet tool** workflow whenever a `v*` tag is pushed. Publishing uses NuGet **Trusted Publishing** (GitHub Actions OIDC): the workflow exchanges a short-lived GitHub token for a temporary NuGet API key, so no NuGet secret is stored in the repository. The matching nuget.org policy is recorded in [`.github/repository-metadata.md`](.github/repository-metadata.md).
+
+To publish an already-tagged version from `main` without cutting a new tag, run the workflow manually with `publish_version` set:
+
+```bash
+gh workflow run nuget.yml --ref main -f publish_version=1.0.1
+```
+
+To build the same package locally:
 
 ```bash
 dotnet pack sports-mcp.csproj -c Release -o dist
