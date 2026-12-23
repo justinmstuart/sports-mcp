@@ -89,6 +89,16 @@ Configuration is read from `SportsApi:BaseUrl`. The equivalent environment varia
 - Avoid broad exception swallowing or silently returning incomplete sports data. Preserve useful JSON error responses and stderr diagnostics without writing to stdout.
 - CI runs on Ubuntu with .NET 11. Release builds target Windows and Linux on x64 and ARM64; macOS users build from source using the README instructions. Change release workflows only when release behavior is part of the task.
 
+## Adversarial review workflow
+
+Self-review is not sufficient. Before finishing any change:
+
+1. Run the relevant build and test commands.
+2. Spawn one or more fresh adversarial reviewer subagent(s) with the diff, changed files, and issue context. Ask them to try to break the change: correctness bugs, security issues, edge cases, ESPN response-shape or parsing regressions, MCP stdout/protocol interference, stale enum/league mappings, MCP tool/documentation mismatches, workflow or release risks, and missing tests.
+3. Address every finding, or explicitly document why a finding is not applicable or is out of scope.
+4. Rerun the restore, Release build, and Release test sequence after making fixes.
+5. Do not report the change as complete until the adversarial review is finished and its findings are resolved or documented.
+
 ## Contribution checklist
 
 Before submitting a change:
@@ -96,5 +106,6 @@ Before submitting a change:
 1. Review the diff for unrelated edits, generated files, and local configuration.
 2. Confirm documentation and tests reflect any changed behavior.
 3. Run `dotnet restore`, the Release build, and the Release test sequence shown above.
-4. Use concise conventional commit messages consistent with repository history, such as `docs: add agent instructions` or `fix: handle missing scoreboard fields`.
-5. Reference the relevant GitHub issue in the pull request. External pull requests require approval from `@justinmstuart` under `.github/workflows/require-owner-review.yml`.
+4. Complete the adversarial review workflow above and address or document all findings.
+5. Use concise conventional commit messages consistent with repository history, such as `docs: add agent instructions` or `fix: handle missing scoreboard fields`.
+6. Reference the relevant GitHub issue in the pull request. External pull requests require approval from `@justinmstuart` under `.github/workflows/require-owner-review.yml`.
