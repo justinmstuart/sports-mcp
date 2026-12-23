@@ -61,8 +61,66 @@ public class GameEventDto
     public SeasonDto Season { get; set; } = new();
     public WeekDto? Week { get; set; }
     public List<TeamCompetitorDto> Competitors { get; set; } = new();
+    public List<CompetitionDto> Competitions { get; set; } = new();
     public GameStatusDto Status { get; set; } = new();
     public VenueDto? Venue { get; set; }
+}
+
+public class CompetitionDto
+{
+    public string Id { get; set; } = string.Empty;
+    public DateTime Date { get; set; }
+    public CompetitionTypeDto Type { get; set; } = new();
+    public GameStatusDto Status { get; set; } = new();
+    public VenueDto? Venue { get; set; }
+    public List<TeamCompetitorDto> Competitors { get; set; } = new();
+}
+
+public static class CompetitionDtoExtensions
+{
+    public static CompetitionDto FromJsonElement(JsonElement competition)
+    {
+        var competitionDto = new CompetitionDto
+        {
+            Id = JsonElementReadHelpers.GetString(competition, "id"),
+            Date = JsonElementReadHelpers.GetDateTime(competition, "date")
+        };
+
+        var type = JsonElementReadHelpers.GetObject(competition, "type");
+        if (type is not null)
+        {
+            competitionDto.Type = new CompetitionTypeDto
+            {
+                Id = JsonElementReadHelpers.GetString(type.Value, "id"),
+                Abbreviation = JsonElementReadHelpers.GetString(type.Value, "abbreviation")
+            };
+        }
+
+        var status = JsonElementReadHelpers.GetObject(competition, "status");
+        if (status is not null)
+        {
+            competitionDto.Status = GameStatusDtoExtensions.FromJsonElement(status.Value);
+        }
+
+        var venue = JsonElementReadHelpers.GetObject(competition, "venue");
+        if (venue is not null)
+        {
+            competitionDto.Venue = VenueDtoExtensions.FromJsonElement(venue.Value);
+        }
+
+        foreach (var competitor in JsonElementReadHelpers.EnumerateArray(competition, "competitors"))
+        {
+            competitionDto.Competitors.Add(TeamCompetitorDtoExtensions.FromJsonElement(competitor));
+        }
+
+        return competitionDto;
+    }
+}
+
+public class CompetitionTypeDto
+{
+    public string Id { get; set; } = string.Empty;
+    public string Abbreviation { get; set; } = string.Empty;
 }
 
 public static class GameEventDtoExtensions
@@ -94,13 +152,13 @@ public static class GameEventDtoExtensions
             gameEvent.Week = new WeekDto { Number = JsonElementReadHelpers.GetInt32(week.Value, "number") };
         }
 
-        // Team sports put a single competition array on the event. Tennis instead nests
-        // its matches under groupings, so fall back to flattening those competitions.
-        var directCompetition = JsonElementReadHelpers.GetFirstArrayItem(eventElement, "competitions");
+        // Team sports put a competition array on the event. Tennis instead nests
+        // its matches under groupings, so fall back to those competitions.
+        var directCompetitions = JsonElementReadHelpers.EnumerateArray(eventElement, "competitions").ToList();
         var competitions = new List<JsonElement>();
-        if (directCompetition is not null)
+        if (directCompetitions.Count > 0)
         {
-            competitions.Add(directCompetition.Value);
+            competitions.AddRange(directCompetitions);
         }
         else
         {
@@ -110,34 +168,27 @@ public static class GameEventDtoExtensions
             }
         }
 
-        if (competitions.Count > 0)
+        // Prefer event-level status/venue, falling back to the first competition's.
+        // A grouped event's first match status must not mark the whole event as completed.
+        var status = JsonElementReadHelpers.GetObject(eventElement, "status")
+            ?? (competitions.Count > 0 ? JsonElementReadHelpers.GetObject(competitions[0], "status") : null);
+        if (status is not null)
         {
-            var firstCompetition = competitions[0];
+            gameEvent.Status = GameStatusDtoExtensions.FromJsonElement(status.Value);
+        }
 
-            // Grouped events (tennis tournaments) carry event-level status; a single
-            // match's final status must not mark the whole event as completed.
-            var status = directCompetition is not null
-                ? JsonElementReadHelpers.GetObject(firstCompetition, "status")
-                : JsonElementReadHelpers.GetObject(eventElement, "status")
-                    ?? JsonElementReadHelpers.GetObject(firstCompetition, "status");
-            if (status is not null)
-            {
-                gameEvent.Status = GameStatusDtoExtensions.FromJsonElement(status.Value);
-            }
+        var venue = JsonElementReadHelpers.GetObject(eventElement, "venue")
+            ?? (competitions.Count > 0 ? JsonElementReadHelpers.GetObject(competitions[0], "venue") : null);
+        if (venue is not null)
+        {
+            gameEvent.Venue = VenueDtoExtensions.FromJsonElement(venue.Value);
+        }
 
-            var venue = JsonElementReadHelpers.GetObject(firstCompetition, "venue");
-            if (venue is not null)
-            {
-                gameEvent.Venue = VenueDtoExtensions.FromJsonElement(venue.Value);
-            }
-
-            foreach (var competition in competitions)
-            {
-                foreach (var competitor in JsonElementReadHelpers.EnumerateArray(competition, "competitors"))
-                {
-                    gameEvent.Competitors.Add(TeamCompetitorDtoExtensions.FromJsonElement(competitor));
-                }
-            }
+        foreach (var competition in competitions)
+        {
+            var competitionDto = CompetitionDtoExtensions.FromJsonElement(competition);
+            gameEvent.Competitions.Add(competitionDto);
+            gameEvent.Competitors.AddRange(competitionDto.Competitors);
         }
 
         return gameEvent;
