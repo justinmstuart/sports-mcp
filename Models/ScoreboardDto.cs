@@ -61,7 +61,7 @@ public class GameEventDto
     public SeasonDto Season { get; set; } = new();
     public WeekDto? Week { get; set; }
     public List<TeamCompetitorDto> Competitors { get; set; } = new();
-    public List<CompetitionDto> Competitions { get; set; } = new();
+    public List<CompetitionDto>? Competitions { get; set; }
     public GameStatusDto Status { get; set; } = new();
     public VenueDto? Venue { get; set; }
 }
@@ -184,11 +184,19 @@ public static class GameEventDtoExtensions
             gameEvent.Venue = VenueDtoExtensions.FromJsonElement(venue.Value);
         }
 
-        foreach (var competition in competitions)
+        var competitionDtos = competitions
+            .Select(CompetitionDtoExtensions.FromJsonElement)
+            .ToList();
+        foreach (var competitionDto in competitionDtos)
         {
-            var competitionDto = CompetitionDtoExtensions.FromJsonElement(competition);
-            gameEvent.Competitions.Add(competitionDto);
             gameEvent.Competitors.AddRange(competitionDto.Competitors);
+        }
+
+        // Single-competition events already expose status, venue, and competitors
+        // on the event; only multi-session events need the extra Competitions list.
+        if (competitionDtos.Count > 1)
+        {
+            gameEvent.Competitions = competitionDtos;
         }
 
         return gameEvent;

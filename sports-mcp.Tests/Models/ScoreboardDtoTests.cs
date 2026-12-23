@@ -681,7 +681,8 @@ public class ScoreboardDtoTests
         Assert.Equal("in", result.Status.Type.State);
         Assert.Equal(string.Empty, result.Status.Type.Detail);
         Assert.Equal("Reggio Calabria, Italy", result.Venue!.FullName);
-        Assert.Equal(2, result.Competitions.Count);
+        Assert.NotNull(result.Competitions);
+        Assert.Equal(2, result.Competitions!.Count);
         Assert.Equal("400890749", result.Competitions[0].Id);
         Assert.Equal(2, result.Competitions[0].Competitors.Count);
         Assert.Equal("400890750", result.Competitions[1].Id);
@@ -784,7 +785,8 @@ public class ScoreboardDtoTests
         Assert.True(gameEvent.Status.Type.Completed);
         Assert.Equal(25, gameEvent.Status.Period);
 
-        Assert.Equal(2, gameEvent.Competitions.Count);
+        Assert.NotNull(gameEvent.Competitions);
+        Assert.Equal(2, gameEvent.Competitions!.Count);
         var fp1 = gameEvent.Competitions[0];
         var fp2 = gameEvent.Competitions[1];
         Assert.Equal("401839143", fp1.Id);
@@ -855,9 +857,46 @@ public class ScoreboardDtoTests
         Assert.Equal(2, result.Status.Period);
         Assert.Equal("in", result.Status.Type.State);
         Assert.False(result.Status.Type.Completed);
-        Assert.Equal(2, result.Competitions.Count);
+        Assert.NotNull(result.Competitions);
+        Assert.Equal(2, result.Competitions!.Count);
         Assert.Equal("post", result.Competitions[0].Status.Type.State);
         Assert.Equal("pre", result.Competitions[1].Status.Type.State);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_OmitsCompetitionsForSingleCompetitionEvent()
+    {
+        var json = """
+            {
+              "id": "game-1",
+              "name": "Game 1",
+              "shortName": "Game 1",
+              "date": "2026-12-18T00:00Z",
+              "status": { "period": 4, "type": { "id": "3", "state": "post", "completed": true } },
+              "competitions": [
+                {
+                  "id": "comp-1",
+                  "status": { "period": 4, "type": { "id": "3", "state": "post", "completed": true } },
+                  "competitors": [
+                    { "id": "1", "team": { "displayName": "Home Team" } },
+                    { "id": "2", "team": { "displayName": "Away Team" } }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Null(result.Competitions);
+        Assert.Equal(2, result.Competitors.Count);
+
+        var scoreboard = new ScoreboardResponseDto { Events = new List<GameEventDto> { result } };
+        var summaryJson = ScoreboardJson.Serialize(scoreboard, ScoreboardDetail.Summary);
+        using var summary = JsonDocument.Parse(summaryJson);
+        var summaryEvent = summary.RootElement.GetProperty("Events")[0];
+        Assert.False(summaryEvent.TryGetProperty("Competitions", out _));
+        Assert.Equal(2, summaryEvent.GetProperty("Competitors").GetArrayLength());
     }
 
     private static string FindExampleDataFile(string fileName)
