@@ -170,13 +170,22 @@ public static class GameEventDtoExtensions
             }
         }
 
-        // Prefer event-level status/venue, falling back to the first competition's.
-        // A grouped event's first match status must not mark the whole event as completed.
-        var status = JsonElementReadHelpers.GetObject(eventElement, "status")
-            ?? (competitions.Count > 0 ? JsonElementReadHelpers.GetObject(competitions[0], "status") : null);
-        if (status is not null)
+        // Prefer event-level status/venue. For status, only fall back to the
+        // single competition's status when there is exactly one competition;
+        // multi-session events aggregate the session states instead of letting
+        // one session's final status mark the whole event as completed.
+        var eventStatus = JsonElementReadHelpers.GetObject(eventElement, "status");
+        if (eventStatus is not null)
         {
-            gameEvent.Status = GameStatusDtoExtensions.FromJsonElement(status.Value);
+            gameEvent.Status = GameStatusDtoExtensions.FromJsonElement(eventStatus.Value);
+        }
+        else
+        {
+            var fallbackStatus = ResolveFallbackStatus(competitions);
+            if (fallbackStatus is not null)
+            {
+                gameEvent.Status = fallbackStatus;
+            }
         }
 
         var venue = JsonElementReadHelpers.GetObject(eventElement, "venue")
@@ -201,12 +210,63 @@ public static class GameEventDtoExtensions
         var hasSessionType = competitionDtos.Count == 1
             && !string.IsNullOrWhiteSpace(competitionDtos[0].Type.Abbreviation)
             && !string.Equals(competitionDtos[0].Type.Abbreviation, "STD", StringComparison.OrdinalIgnoreCase);
-        if (competitionDtos.Count > 1 || isGrouped || hasSessionType)
+        if (competitionDtos.Count > 0 && (competitionDtos.Count > 1 || isGrouped || hasSessionType))
         {
             gameEvent.Competitions = competitionDtos;
         }
 
         return gameEvent;
+    }
+
+    private static GameStatusDto? ResolveFallbackStatus(List<JsonElement> competitions)
+    {
+        if (competitions.Count == 0)
+        {
+            return null;
+        }
+
+        if (competitions.Count == 1)
+        {
+            var onlyStatus = JsonElementReadHelpers.GetObject(competitions[0], "status");
+            return onlyStatus is null
+                ? null
+                : GameStatusDtoExtensions.FromJsonElement(onlyStatus.Value);
+        }
+
+        var statuses = competitions
+            .Select(competition => JsonElementReadHelpers.GetObject(competition, "status"))
+            .Where(status => status is not null)
+            .Select(status => GameStatusDtoExtensions.FromJsonElement(status!.Value))
+            .ToList();
+        if (statuses.Count == 0)
+        {
+            return null;
+        }
+
+        var inProgress = statuses.FirstOrDefault(status =>
+            string.Equals(status.Type.State, "in", StringComparison.OrdinalIgnoreCase));
+        if (inProgress is not null)
+        {
+            return inProgress;
+        }
+
+        if (statuses.Count == competitions.Count && statuses.All(status =>
+            string.Equals(status.Type.State, "post", StringComparison.OrdinalIgnoreCase)))
+        {
+            return statuses[0];
+        }
+
+        var scheduled = statuses.FirstOrDefault(status =>
+            string.Equals(status.Type.State, "pre", StringComparison.OrdinalIgnoreCase));
+        if (scheduled is not null)
+        {
+            return scheduled;
+        }
+
+        return new GameStatusDto
+        {
+            Type = new StatusTypeDto { State = "pre" }
+        };
     }
 }
 
