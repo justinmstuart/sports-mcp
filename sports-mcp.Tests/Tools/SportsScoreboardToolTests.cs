@@ -502,9 +502,12 @@ public class SportsScoreboardToolTests
         Assert.Equal("Moise Kouame", competitors[1].GetProperty("Team").GetProperty("DisplayName").GetString());
         Assert.Equal("Learner Tien", competitors[2].GetProperty("Team").GetProperty("DisplayName").GetString());
 
+        // One match is final and the other is in progress, so the event is in progress.
         var statusType = gameEvent.GetProperty("Status").GetProperty("Type");
-        Assert.Equal("post", statusType.GetProperty("State").GetString());
-        Assert.Equal("Final", statusType.GetProperty("Detail").GetString());
+        Assert.Equal("in", statusType.GetProperty("State").GetString());
+        Assert.False(
+            statusType.TryGetProperty("Completed", out var completed) &&
+            completed.GetBoolean());
     }
 
     [Fact]

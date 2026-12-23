@@ -2,6 +2,8 @@ using System.Text.Json;
 
 using sports_mcp.Models;
 
+using Tools;
+
 namespace sports_mcp.Tests.Models;
 
 public class ScoreboardDtoTests
@@ -500,6 +502,7 @@ public class ScoreboardDtoTests
         Assert.Equal("999", result.Id);
         Assert.Empty(result.Competitors);
         Assert.Null(result.Venue);
+        Assert.Null(result.Competitions);
     }
 
     [Fact]
@@ -679,6 +682,12 @@ public class ScoreboardDtoTests
         Assert.Equal("in", result.Status.Type.State);
         Assert.Equal(string.Empty, result.Status.Type.Detail);
         Assert.Equal("Reggio Calabria, Italy", result.Venue!.FullName);
+        Assert.NotNull(result.Competitions);
+        Assert.Equal(2, result.Competitions!.Count);
+        Assert.Equal("400890749", result.Competitions[0].Id);
+        Assert.Equal(2, result.Competitions[0].Competitors.Count);
+        Assert.Equal("400890750", result.Competitions[1].Id);
+        Assert.Single(result.Competitions[1].Competitors);
     }
 
     [Fact]
@@ -760,7 +769,304 @@ public class ScoreboardDtoTests
 
         Assert.Empty(result.Competitors);
         Assert.Null(result.Venue);
+        Assert.Null(result.Competitions);
         Assert.Equal(string.Empty, result.Status.Type.State);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_AggregatesMultiCompetitionStatusWithoutTopLevelStatus()
+    {
+        var json = """
+            {
+              "id": "f1-sessions",
+              "date": "2026-12-04T09:30Z",
+              "competitions": [
+                {
+                  "id": "fp1",
+                  "status": { "period": 25, "type": { "id": "3", "state": "post", "completed": true } },
+                  "competitors": []
+                },
+                {
+                  "id": "fp2",
+                  "status": { "period": 1, "type": { "id": "1", "state": "pre", "completed": false } },
+                  "competitors": []
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal("pre", result.Status.Type.State);
+        Assert.False(result.Status.Type.Completed);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_AggregatesInProgressAndCompletedCompetitionStatuses()
+    {
+        var json = """
+            {
+              "id": "f1-sessions",
+              "date": "2026-12-04T09:30Z",
+              "competitions": [
+                {
+                  "id": "fp1",
+                  "status": { "period": 25, "type": { "id": "3", "state": "post", "completed": true } },
+                  "competitors": []
+                },
+                {
+                  "id": "fp2",
+                  "status": { "period": 5, "type": { "id": "2", "state": "in", "completed": false } },
+                  "competitors": []
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal("in", result.Status.Type.State);
+        Assert.Equal(5, result.Status.Period);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_AggregatesAllCompletedCompetitionStatuses()
+    {
+        var json = """
+            {
+              "id": "f1-sessions",
+              "date": "2026-12-04T09:30Z",
+              "competitions": [
+                {
+                  "id": "fp1",
+                  "status": { "period": 25, "type": { "id": "3", "state": "post", "completed": true } },
+                  "competitors": []
+                },
+                {
+                  "id": "fp2",
+                  "status": { "period": 30, "type": { "id": "3", "state": "post", "completed": true } },
+                  "competitors": []
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal("post", result.Status.Type.State);
+        Assert.True(result.Status.Type.Completed);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_PreservesDirectCompetitionSessions()
+    {
+        var path = FindExampleDataFile("racing-f1-scoreboard.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+
+        var result = ScoreboardResponseDtoExtensions.FromJsonElement(document.RootElement);
+
+        var gameEvent = Assert.Single(result.Events);
+        Assert.Equal("Etihad Airways Abu Dhabi Grand Prix", gameEvent.Name);
+        Assert.Equal("post", gameEvent.Status.Type.State);
+        Assert.True(gameEvent.Status.Type.Completed);
+        Assert.Equal(25, gameEvent.Status.Period);
+
+        Assert.NotNull(gameEvent.Competitions);
+        Assert.Equal(2, gameEvent.Competitions!.Count);
+        var fp1 = gameEvent.Competitions[0];
+        var fp2 = gameEvent.Competitions[1];
+        Assert.Equal("401839143", fp1.Id);
+        Assert.Equal("FP1", fp1.Type.Abbreviation);
+        Assert.Equal("401839144", fp2.Id);
+        Assert.Equal("FP2", fp2.Type.Abbreviation);
+        Assert.Equal(30, fp2.Status.Period);
+
+        Assert.Equal(
+            new[] { "Max Verstappen", "Charles Leclerc", "Lewis Hamilton" },
+            fp1.Competitors.Select(c => c.Team.DisplayName).ToArray());
+        Assert.Equal(
+            new[] { "Lando Norris", "Max Verstappen", "George Russell" },
+            fp2.Competitors.Select(c => c.Team.DisplayName).ToArray());
+        // Max Verstappen completed both sessions; each session keeps its own entry.
+        Assert.Contains(fp1.Competitors, c => c.Id == "4665");
+        Assert.Contains(fp2.Competitors, c => c.Id == "4665");
+        Assert.Equal(6, gameEvent.Competitors.Count);
+
+        var summaryJson = ScoreboardJson.Serialize(result, ScoreboardDetail.Summary);
+        using var summary = JsonDocument.Parse(summaryJson);
+        var summaryEvent = summary.RootElement.GetProperty("Events")[0];
+        var summaryCompetitions = summaryEvent.GetProperty("Competitions");
+        Assert.Equal(2, summaryCompetitions.GetArrayLength());
+        Assert.Equal("FP1", summaryCompetitions[0].GetProperty("Type").GetProperty("Abbreviation").GetString());
+        Assert.Equal("FP2", summaryCompetitions[1].GetProperty("Type").GetProperty("Abbreviation").GetString());
+        Assert.Equal(3, summaryCompetitions[0].GetProperty("Competitors").GetArrayLength());
+        Assert.False(summaryCompetitions[0].TryGetProperty("Id", out _));
+
+        var fullJson = ScoreboardJson.Serialize(result, ScoreboardDetail.Full);
+        using var full = JsonDocument.Parse(fullJson);
+        var fullCompetitions = full.RootElement.GetProperty("Events")[0].GetProperty("Competitions");
+        Assert.Equal("401839143", fullCompetitions[0].GetProperty("Id").GetString());
+        Assert.Equal("1", fullCompetitions[0].GetProperty("Type").GetProperty("Id").GetString());
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_PrefersEventStatusOverFirstCompetition()
+    {
+        var json = """
+            {
+              "id": "1",
+              "date": "2026-12-18T00:00Z",
+              "status": { "period": 2, "type": { "id": "2", "state": "in", "completed": false } },
+              "competitions": [
+                {
+                  "id": "10",
+                  "type": { "id": "1", "abbreviation": "FP1" },
+                  "status": { "period": 1, "type": { "id": "3", "state": "post", "completed": true } },
+                  "competitors": [
+                    { "id": "4665", "athlete": { "displayName": "Max Verstappen" } }
+                  ]
+                },
+                {
+                  "id": "11",
+                  "type": { "id": "1", "abbreviation": "FP2" },
+                  "status": { "period": 1, "type": { "id": "1", "state": "pre", "completed": false } },
+                  "competitors": [
+                    { "id": "4665", "athlete": { "displayName": "Max Verstappen" } }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Equal(2, result.Status.Period);
+        Assert.Equal("in", result.Status.Type.State);
+        Assert.False(result.Status.Type.Completed);
+        Assert.NotNull(result.Competitions);
+        Assert.Equal(2, result.Competitions!.Count);
+        Assert.Equal("post", result.Competitions[0].Status.Type.State);
+        Assert.Equal("pre", result.Competitions[1].Status.Type.State);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_OmitsCompetitionsForSingleCompetitionEvent()
+    {
+        var json = """
+            {
+              "id": "game-1",
+              "name": "Game 1",
+              "shortName": "Game 1",
+              "date": "2026-12-18T00:00Z",
+              "status": { "period": 4, "type": { "id": "3", "state": "post", "completed": true } },
+              "competitions": [
+                {
+                  "id": "comp-1",
+                  "status": { "period": 4, "type": { "id": "3", "state": "post", "completed": true } },
+                  "competitors": [
+                    { "id": "1", "team": { "displayName": "Home Team" } },
+                    { "id": "2", "team": { "displayName": "Away Team" } }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.Null(result.Competitions);
+        Assert.Equal(2, result.Competitors.Count);
+
+        var scoreboard = new ScoreboardResponseDto { Events = new List<GameEventDto> { result } };
+        var summaryJson = ScoreboardJson.Serialize(scoreboard, ScoreboardDetail.Summary);
+        using var summary = JsonDocument.Parse(summaryJson);
+        var summaryEvent = summary.RootElement.GetProperty("Events")[0];
+        Assert.False(summaryEvent.TryGetProperty("Competitions", out _));
+        Assert.Equal(2, summaryEvent.GetProperty("Competitors").GetArrayLength());
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_PreservesSingleSessionCompetition()
+    {
+        var json = """
+            {
+              "id": "f1-event",
+              "name": "Abu Dhabi Grand Prix",
+              "date": "2026-12-04T09:30Z",
+              "status": { "period": 25, "type": { "id": "3", "state": "post", "completed": true } },
+              "competitions": [
+                {
+                  "id": "fp1",
+                  "date": "2026-12-04T09:30Z",
+                  "type": { "id": "1", "abbreviation": "FP1" },
+                  "status": { "period": 25, "type": { "id": "3", "state": "post", "completed": true } },
+                  "competitors": [
+                    { "id": "4665", "athlete": { "displayName": "Max Verstappen" } }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.NotNull(result.Competitions);
+        var competition = Assert.Single(result.Competitions!);
+        Assert.Equal("FP1", competition.Type.Abbreviation);
+        Assert.Equal("Max Verstappen", Assert.Single(competition.Competitors).Team.DisplayName);
+    }
+
+    [Fact]
+    public void GameEventDtoFromJsonElement_PreservesSingleGroupedMatch()
+    {
+        var json = """
+            {
+              "id": "tennis-event",
+              "name": "ATP Finals",
+              "date": "2026-12-09T05:00Z",
+              "status": { "period": 5, "type": { "id": "2", "state": "in", "completed": false } },
+              "groupings": [
+                {
+                  "competitions": [
+                    {
+                      "id": "match-1",
+                      "date": "2026-12-09T13:10Z",
+                      "status": { "period": 5, "type": { "id": "3", "state": "post", "completed": true } },
+                      "competitors": [
+                        { "id": "1", "athlete": { "displayName": "Player One" } },
+                        { "id": "2", "athlete": { "displayName": "Player Two" } }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        var result = GameEventDtoExtensions.FromJsonElement(ParseJson(json));
+
+        Assert.NotNull(result.Competitions);
+        var competition = Assert.Single(result.Competitions!);
+        Assert.Equal("match-1", competition.Id);
+        Assert.Equal("post", competition.Status.Type.State);
+        Assert.Equal(2, competition.Competitors.Count);
+    }
+
+    private static string FindExampleDataFile(string fileName)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            var candidate = Path.Combine(directory.FullName, "example-data", fileName);
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new FileNotFoundException($"Could not locate example-data/{fileName} above {AppContext.BaseDirectory}.");
     }
 
     // ── ScoreboardResponseDtoExtensions ────────────────────────────────────

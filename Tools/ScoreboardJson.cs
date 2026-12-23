@@ -26,6 +26,8 @@ internal static class ScoreboardJson
         {
             nameof(StatusTypeDto.Id), nameof(StatusTypeDto.Name), nameof(StatusTypeDto.Description), nameof(StatusTypeDto.ShortDetail)
         },
+        [typeof(CompetitionDto)] = new[] { nameof(CompetitionDto.Id) },
+        [typeof(CompetitionTypeDto)] = new[] { nameof(CompetitionTypeDto.Id) },
         [typeof(TeamCompetitorDto)] = new[] { nameof(TeamCompetitorDto.Id) },
         [typeof(TeamDto)] = new[] { nameof(TeamDto.Id), nameof(TeamDto.Logo), nameof(TeamDto.Color) },
         [typeof(RecordDto)] = new[] { nameof(RecordDto.Name) },
