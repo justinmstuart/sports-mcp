@@ -156,12 +156,14 @@ public static class GameEventDtoExtensions
         // its matches under groupings, so fall back to those competitions.
         var directCompetitions = JsonElementReadHelpers.EnumerateArray(eventElement, "competitions").ToList();
         var competitions = new List<JsonElement>();
+        var isGrouped = false;
         if (directCompetitions.Count > 0)
         {
             competitions.AddRange(directCompetitions);
         }
         else
         {
+            isGrouped = true;
             foreach (var grouping in JsonElementReadHelpers.EnumerateArray(eventElement, "groupings"))
             {
                 competitions.AddRange(JsonElementReadHelpers.EnumerateArray(grouping, "competitions"));
@@ -192,9 +194,14 @@ public static class GameEventDtoExtensions
             gameEvent.Competitors.AddRange(competitionDto.Competitors);
         }
 
-        // Single-competition events already expose status, venue, and competitors
-        // on the event; only multi-session events need the extra Competitions list.
-        if (competitionDtos.Count > 1)
+        // Single generic competitions (such as an NBA/NFL "STD" game) already
+        // expose status, venue, and competitors on the event. Keep the extra
+        // Competitions list for multi-session events, grouped matches (tennis),
+        // and single competitions with a session-specific type such as F1 FP1.
+        var hasSessionType = competitionDtos.Count == 1
+            && !string.IsNullOrWhiteSpace(competitionDtos[0].Type.Abbreviation)
+            && !string.Equals(competitionDtos[0].Type.Abbreviation, "STD", StringComparison.OrdinalIgnoreCase);
+        if (competitionDtos.Count > 1 || isGrouped || hasSessionType)
         {
             gameEvent.Competitions = competitionDtos;
         }

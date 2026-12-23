@@ -603,7 +603,7 @@ Football events also include the week, for example `"Week": { "Number": 14 }`.
 
 For individual sports (`PGA`, `LPGA`, `EuropeanTour`, `NASCAR`, `IndyCar`, `F1`), ESPN sends each competitor as an athlete rather than a team. The athlete's name is mapped into the same `Team` fields, so a golf leaderboard reads for example `"Team": { "DisplayName": "Rico Hoey", "Abbreviation": "R. Hoey" }, "Score": "-14"`.
 
-Events with multiple competitions or sessions (such as F1 practice sessions) also include a `Competitions` list. Each entry carries its own `Type` (for example `"Abbreviation": "FP1"`), `Status`, `Venue`, `Date`, and `Competitors`, so athletes are scoped to the session they played. The event's `Competitors` list still flattens every competition for backwards compatibility.
+Events with multiple competitions or sessions (such as F1 practice sessions), grouped matches, or a single session-specific competition type also include a `Competitions` list. Each entry carries its own `Type` (for example `"Abbreviation": "FP1"`), `Status`, `Venue`, `Date`, and `Competitors`, so athletes are scoped to the session they played. Single generic `STD` competitions omit the duplicate list because the event already exposes their status, venue, and competitors. The event's `Competitors` list still flattens every competition for backwards compatibility.
 
 Tennis (`ATP`, `WTA`) groups its matches differently: ESPN nests them under `groupings` instead of the event's `competitions`. Each match is also preserved in `Competitions`; all matches are flattened into the event's `Competitors` list — each pair of adjacent entries is one match, so a completed round reads as a list of players with `Winner` flags and names in the `Team` fields.
 
